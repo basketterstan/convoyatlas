@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Route } from 'lucide-react'
+import { Plus, Route, TrendingUp, CheckCircle, Clock, Truck } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { getTrips } from '@/lib/firestore'
+import { getTrips, getDriverTrips } from '@/lib/firestore'
 import { formatDate, formatDuration, formatCurrency } from '@/lib/format'
 
 const statusCls: Record<string, string> = {
@@ -14,7 +14,7 @@ const statusCls: Record<string, string> = {
   invoiced: 'bg-blue-100 text-blue-700',
 }
 
-export default function RittenPage() {
+function AdminTripsPage() {
   const { profile } = useAuth()
   const { t } = useLang()
   const [ritten, setRitten] = useState<any[]>([])
@@ -31,8 +31,13 @@ export default function RittenPage() {
   return (
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
-        <div><h1 className="text-2xl font-bold text-slate-900">{t('tripsTitle')}</h1><p className="text-slate-500 mt-1">{ritten.length} {t('trips').toLowerCase()}</p></div>
-        <Link href="/dashboard/ritten/nieuw" className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg transition-colors text-sm"><Plus className="w-4 h-4" />{t('newTrip')}</Link>
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">{t('tripsTitle')}</h1>
+          <p className="text-slate-500 mt-1">{ritten.length} {t('trips').toLowerCase()}</p>
+        </div>
+        <Link href="/dashboard/ritten/nieuw" className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg transition-colors text-sm">
+          <Plus className="w-4 h-4" />{t('newTrip')}
+        </Link>
       </div>
 
       {loading ? <div className="text-slate-400 text-sm">{t('loading')}</div> : !ritten.length ? (
@@ -79,4 +84,109 @@ export default function RittenPage() {
       )}
     </div>
   )
+}
+
+function DriverTripsPage() {
+  const { profile } = useAuth()
+  const { t, lang } = useLang()
+  const [ritten, setRitten] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!profile?.companyId || !profile?.id) return
+    getDriverTrips(profile.companyId, profile.id, 100).then(d => { setRitten(d); setLoading(false) })
+  }, [profile?.companyId, profile?.id])
+
+  const totalKm = ritten.reduce((s, r) => s + (r.distanceKm ?? 0), 0)
+  const totalMins = ritten.reduce((s, r) => s + (r.durationMinutes ?? 0), 0)
+  const completed = ritten.filter(r => r.status === 'completed' || r.status === 'invoiced').length
+  const thisMonth = ritten.filter(r => {
+    const d = r.startTime?.toDate ? r.startTime.toDate() : r.startTime ? new Date(r.startTime) : null
+    if (!d) return false
+    const now = new Date()
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
+  })
+  const thisMonthKm = thisMonth.reduce((s, r) => s + (r.distanceKm ?? 0), 0)
+
+  const stats = [
+    { label: lang === 'nl' ? 'Totaal km' : 'Total km', value: `${totalKm.toFixed(0)} km`, icon: TrendingUp, color: 'bg-blue-50 text-blue-600' },
+    { label: lang === 'nl' ? 'Km deze maand' : 'Km this month', value: `${thisMonthKm.toFixed(0)} km`, icon: Truck, color: 'bg-indigo-50 text-indigo-600' },
+    { label: lang === 'nl' ? 'Voltooide ritten' : 'Completed trips', value: completed.toString(), icon: CheckCircle, color: 'bg-green-50 text-green-600' },
+    { label: lang === 'nl' ? 'Totale rijtijd' : 'Total drive time', value: totalMins >= 60 ? `${Math.floor(totalMins / 60)}h ${totalMins % 60}m` : `${totalMins}m`, icon: Clock, color: 'bg-orange-50 text-orange-600' },
+  ]
+
+  return (
+    <div className="p-8">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">{lang === 'nl' ? 'Mijn ritten' : 'My Trips'}</h1>
+          <p className="text-slate-500 mt-1">{ritten.length} {t('trips').toLowerCase()}</p>
+        </div>
+        <Link href="/dashboard/ritten/nieuw" className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg transition-colors text-sm">
+          <Plus className="w-4 h-4" />{t('newTrip')}
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        {stats.map(({ label, value, icon: Icon, color }) => (
+          <div key={label} className="bg-white rounded-xl border border-slate-200 p-5">
+            <div className={`inline-flex p-2.5 rounded-lg ${color} mb-3`}><Icon className="w-5 h-5" /></div>
+            <div className="text-2xl font-bold text-slate-900">{value}</div>
+            <div className="text-sm text-slate-500 mt-0.5">{label}</div>
+          </div>
+        ))}
+      </div>
+
+      {loading ? <div className="text-slate-400 text-sm">{t('loading')}</div> : !ritten.length ? (
+        <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
+          <Route className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+          <h3 className="font-semibold text-slate-700 mb-1">{t('noTripsYet')}</h3>
+          <p className="text-slate-400 text-sm mb-4">{lang === 'nl' ? 'Begin je eerste rit te registreren.' : 'Start logging your first trip.'}</p>
+          <Link href="/dashboard/ritten/nieuw" className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg text-sm">
+            <Plus className="w-4 h-4" />{t('newTrip')}
+          </Link>
+        </div>
+      ) : (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-100">
+            <h2 className="font-semibold text-slate-900">{lang === 'nl' ? 'Ritoverzicht' : 'Trip overview'}</h2>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {ritten.map(r => {
+              const km = r.distanceKm ?? 0
+              const mins = r.durationMinutes ?? 0
+              const cls = statusCls[r.status] ?? 'bg-slate-100 text-slate-600'
+              const statusLabel = r.status === 'in_progress' ? t('inProgress') : r.status === 'completed' ? t('completed') : r.status === 'invoiced' ? t('invoiced') : r.status
+              const date = r.startTime?.toDate ? r.startTime.toDate() : r.startTime ? new Date(r.startTime) : null
+              return (
+                <Link key={r.id} href={`/dashboard/ritten/${r.id}`} className="flex items-center justify-between px-6 py-4 hover:bg-slate-50 transition-colors">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center flex-shrink-0">
+                      <Truck className="w-5 h-5 text-slate-500" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-medium text-slate-900">{r.clientName ?? '—'}</div>
+                      <div className="text-xs text-slate-400 mt-0.5">
+                        {date ? formatDate(date) : '—'}
+                        {km > 0 && ` · ${km} km`}
+                        {mins > 0 && ` · ${formatDuration(mins)}`}
+                      </div>
+                    </div>
+                  </div>
+                  <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${cls}`}>{statusLabel}</span>
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function RittenPage() {
+  const { profile } = useAuth()
+  const { t } = useLang()
+  if (!profile) return <div className="p-8 text-slate-400">{t('loading')}</div>
+  return profile.role === 'driver' ? <DriverTripsPage /> : <AdminTripsPage />
 }
