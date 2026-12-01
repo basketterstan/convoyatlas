@@ -1,7 +1,7 @@
 import { KlantDetailClient } from './client'
 
 export function generateStaticParams() {
-  return []
+  return [{ id: '_' }]
 }
 
 export default function Page() {
