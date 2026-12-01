@@ -30,8 +30,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return onAuthStateChanged(auth, async (u) => {
       setUser(u)
       if (u) {
-        const prof = await getProfile(u.uid)
-        setProfile(prof as Profile | null)
+        try {
+          const prof = await getProfile(u.uid)
+          setProfile(prof as Profile | null)
+        } catch {
+          setProfile(null)
+        }
       } else {
         setProfile(null)
       }

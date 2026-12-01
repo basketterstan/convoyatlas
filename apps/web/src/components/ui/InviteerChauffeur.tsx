@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { createInvitation } from '@/lib/firestore'
-import { UserPlus, X, Copy, Check } from 'lucide-react'
+import { UserPlus, X, Mail } from 'lucide-react'
 
 export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
   const { profile } = useAuth()
@@ -12,8 +12,8 @@ export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
-  const [inviteLink, setInviteLink] = useState('')
-  const [copied, setCopied] = useState(false)
+  const [invited, setInvited] = useState(false)
+  const [invitedEmail, setInvitedEmail] = useState('')
 
   async function handleInvite(e: React.FormEvent) {
     e.preventDefault()
@@ -21,8 +21,8 @@ export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
     setLoading(true)
     try {
       await createInvitation(email.trim().toLowerCase(), profile.companyId)
-      const link = `https://convoyatlas.com/register?invite=${encodeURIComponent(email.trim().toLowerCase())}`
-      setInviteLink(link)
+      setInvitedEmail(email.trim().toLowerCase())
+      setInvited(true)
       onAdded?.()
     } catch (err: any) {
       alert(`Error: ${err.message}`)
@@ -30,17 +30,17 @@ export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
     setLoading(false)
   }
 
-  async function copyLink() {
-    await navigator.clipboard.writeText(inviteLink)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
   function handleClose() {
     setOpen(false)
     setEmail('')
-    setInviteLink('')
-    setCopied(false)
+    setInvited(false)
+    setInvitedEmail('')
+  }
+
+  function handleInviteAnother() {
+    setEmail('')
+    setInvited(false)
+    setInvitedEmail('')
   }
 
   return (
@@ -63,7 +63,7 @@ export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
               </button>
             </div>
 
-            {!inviteLink ? (
+            {!invited ? (
               <form onSubmit={handleInvite} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('driverEmail')}</label>
@@ -78,8 +78,8 @@ export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
                 </div>
                 <p className="text-xs text-slate-500">
                   {lang === 'nl'
-                    ? 'De chauffeur krijgt een persoonlijke registratielink. Zij maken zelf een wachtwoord aan.'
-                    : 'The driver gets a personal registration link and creates their own password.'}
+                    ? 'De chauffeur ontvangt automatisch een e-mail met een persoonlijke registratielink.'
+                    : 'The driver will automatically receive an email with a personal registration link.'}
                 </p>
                 <button
                   type="submit"
@@ -91,31 +91,34 @@ export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
               </form>
             ) : (
               <div className="space-y-4">
-                <div className="bg-green-50 border border-green-200 rounded-lg px-4 py-3 text-sm text-green-800">
-                  ✓ {t('inviteSuccess')}
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-slate-700 mb-2">
-                    {lang === 'nl' ? 'Stuur deze link naar de chauffeur:' : 'Send this link to the driver:'}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <code className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-700 break-all">
-                      {inviteLink}
-                    </code>
-                    <button
-                      onClick={copyLink}
-                      className="flex-shrink-0 p-2 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
-                    >
-                      {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4 text-slate-600" />}
-                    </button>
+                <div className="flex flex-col items-center text-center py-4">
+                  <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                    <Mail className="w-7 h-7 text-green-600" />
                   </div>
+                  <h3 className="font-semibold text-slate-900 mb-1">
+                    {lang === 'nl' ? 'Uitnodiging verstuurd!' : 'Invitation sent!'}
+                  </h3>
+                  <p className="text-sm text-slate-500">
+                    {lang === 'nl'
+                      ? 'Een uitnodigingsmail is verstuurd naar'
+                      : 'An invitation email has been sent to'}
+                  </p>
+                  <p className="text-sm font-medium text-slate-800 mt-0.5">{invitedEmail}</p>
                 </div>
-                <button
-                  onClick={handleClose}
-                  className="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-2.5 rounded-lg text-sm"
-                >
-                  {t('cancel')}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleInviteAnother}
+                    className="flex-1 border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-2.5 rounded-lg text-sm"
+                  >
+                    {lang === 'nl' ? 'Nog een uitnodigen' : 'Invite another'}
+                  </button>
+                  <button
+                    onClick={handleClose}
+                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg text-sm"
+                  >
+                    {lang === 'nl' ? 'Klaar' : 'Done'}
+                  </button>
+                </div>
               </div>
             )}
           </div>
