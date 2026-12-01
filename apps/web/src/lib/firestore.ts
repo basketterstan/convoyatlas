@@ -1,0 +1,168 @@
+import {
+  collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
+  query, where, orderBy, limit, Timestamp, setDoc, increment,
+  type DocumentData,
+} from 'firebase/firestore'
+import { db } from './firebase'
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+export function companyRef(companyId: string) {
+  return doc(db, 'companies', companyId)
+}
+export function col(companyId: string, name: string) {
+  return collection(db, 'companies', companyId, name)
+}
+
+// ─── Users ───────────────────────────────────────────────────────────────────
+
+export async function getProfile(uid: string) {
+  const snap = await getDoc(doc(db, 'users', uid))
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null
+}
+
+export async function setProfile(uid: string, data: DocumentData) {
+  await setDoc(doc(db, 'users', uid), data, { merge: true })
+}
+
+// ─── Company ─────────────────────────────────────────────────────────────────
+
+export async function getCompany(companyId: string) {
+  const snap = await getDoc(companyRef(companyId))
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null
+}
+
+export async function createCompany(data: DocumentData) {
+  const ref = await addDoc(collection(db, 'companies'), {
+    ...data,
+    invoicePrefix: 'F',
+    invoiceSequence: 1,
+    defaultVatRate: 21,
+    createdAt: Timestamp.now(),
+  })
+  return ref.id
+}
+
+export async function updateCompany(companyId: string, data: DocumentData) {
+  await updateDoc(companyRef(companyId), data)
+}
+
+// ─── Clients ─────────────────────────────────────────────────────────────────
+
+export async function getClients(companyId: string) {
+  const snap = await getDocs(query(col(companyId, 'clients'), orderBy('name')))
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+export async function getClient(companyId: string, clientId: string) {
+  const snap = await getDoc(doc(db, 'companies', companyId, 'clients', clientId))
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null
+}
+
+export async function createClient(companyId: string, data: DocumentData) {
+  const ref = await addDoc(col(companyId, 'clients'), { ...data, createdAt: Timestamp.now() })
+  return ref.id
+}
+
+export async function updateClient(companyId: string, clientId: string, data: DocumentData) {
+  await updateDoc(doc(db, 'companies', companyId, 'clients', clientId), data)
+}
+
+// ─── Tariffs ─────────────────────────────────────────────────────────────────
+
+export async function getTariffs(companyId: string) {
+  const snap = await getDocs(query(col(companyId, 'tariffs'), orderBy('name')))
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+export async function getTariff(companyId: string, tariffId: string) {
+  const snap = await getDoc(doc(db, 'companies', companyId, 'tariffs', tariffId))
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null
+}
+
+export async function createTariff(companyId: string, data: DocumentData) {
+  const ref = await addDoc(col(companyId, 'tariffs'), { ...data, createdAt: Timestamp.now() })
+  return ref.id
+}
+
+export async function updateTariff(companyId: string, tariffId: string, data: DocumentData) {
+  await updateDoc(doc(db, 'companies', companyId, 'tariffs', tariffId), data)
+}
+
+// ─── Trips ───────────────────────────────────────────────────────────────────
+
+export async function getTrips(companyId: string, limitN = 50) {
+  const snap = await getDocs(
+    query(col(companyId, 'trips'), orderBy('startTime', 'desc'), limit(limitN))
+  )
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+export async function getDriverTrips(companyId: string, driverId: string, limitN = 20) {
+  const snap = await getDocs(
+    query(col(companyId, 'trips'), where('driverId', '==', driverId), orderBy('startTime', 'desc'), limit(limitN))
+  )
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+export async function getTrip(companyId: string, tripId: string) {
+  const snap = await getDoc(doc(db, 'companies', companyId, 'trips', tripId))
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null
+}
+
+export async function createTrip(companyId: string, data: DocumentData) {
+  const ref = await addDoc(col(companyId, 'trips'), { ...data, createdAt: Timestamp.now() })
+  return ref.id
+}
+
+export async function updateTrip(companyId: string, tripId: string, data: DocumentData) {
+  await updateDoc(doc(db, 'companies', companyId, 'trips', tripId), data)
+}
+
+export async function getCompletedTripsByClient(companyId: string, clientId: string) {
+  const snap = await getDocs(
+    query(col(companyId, 'trips'), where('clientId', '==', clientId), where('status', '==', 'completed'), orderBy('startTime', 'desc'))
+  )
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+// ─── Invoices ────────────────────────────────────────────────────────────────
+
+export async function getInvoices(companyId: string) {
+  const snap = await getDocs(
+    query(col(companyId, 'invoices'), orderBy('issueDate', 'desc'))
+  )
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+export async function getInvoice(companyId: string, invoiceId: string) {
+  const snap = await getDoc(doc(db, 'companies', companyId, 'invoices', invoiceId))
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null
+}
+
+export async function createInvoice(companyId: string, data: DocumentData) {
+  const ref = await addDoc(col(companyId, 'invoices'), { ...data, createdAt: Timestamp.now() })
+  // Verhoog invoice sequence
+  await updateDoc(companyRef(companyId), { invoiceSequence: increment(1) })
+  return ref.id
+}
+
+export async function updateInvoice(companyId: string, invoiceId: string, data: DocumentData) {
+  await updateDoc(doc(db, 'companies', companyId, 'invoices', invoiceId), data)
+}
+
+export async function getInvoiceItems(companyId: string, invoiceId: string) {
+  const snap = await getDocs(collection(db, 'companies', companyId, 'invoices', invoiceId, 'items'))
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+export async function addInvoiceItem(companyId: string, invoiceId: string, data: DocumentData) {
+  await addDoc(collection(db, 'companies', companyId, 'invoices', invoiceId, 'items'), data)
+}
+
+// ─── Drivers ─────────────────────────────────────────────────────────────────
+
+export async function getDrivers(companyId: string) {
+  const snap = await getDocs(query(collection(db, 'users'), where('companyId', '==', companyId), orderBy('fullName')))
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}

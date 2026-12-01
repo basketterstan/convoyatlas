@@ -1,0 +1,116 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useAuth } from '@/contexts/AuthContext'
+import { getTrips, getInvoices } from '@/lib/firestore'
+import { formatCurrency, formatDate, formatDuration } from '@/lib/format'
+import { Receipt, Route, TrendingUp, Clock } from 'lucide-react'
+import Link from 'next/link'
+
+function StatusBadge({ status }: { status: string }) {
+  const map: Record<string, string> = {
+    draft: 'bg-slate-100 text-slate-600', sent: 'bg-blue-100 text-blue-700',
+    paid: 'bg-green-100 text-green-700', overdue: 'bg-red-100 text-red-700',
+    in_progress: 'bg-yellow-100 text-yellow-700', completed: 'bg-green-100 text-green-700',
+    invoiced: 'bg-blue-100 text-blue-700',
+  }
+  const labels: Record<string, string> = {
+    draft: 'Concept', sent: 'Verzonden', paid: 'Betaald', overdue: 'Achterstallig',
+    in_progress: 'Onderweg', completed: 'Voltooid', invoiced: 'Gefactureerd',
+  }
+  return <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${map[status] ?? 'bg-slate-100 text-slate-600'}`}>{labels[status] ?? status}</span>
+}
+
+export default function DashboardPage() {
+  const { profile } = useAuth()
+  const [trips, setTrips] = useState<any[]>([])
+  const [invoices, setInvoices] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!profile?.companyId) return
+    Promise.all([
+      getTrips(profile.companyId, 5),
+      getInvoices(profile.companyId),
+    ]).then(([t, i]) => {
+      setTrips(t)
+      setInvoices(i.slice(0, 5))
+      setLoading(false)
+    })
+  }, [profile?.companyId])
+
+  const totalKm = trips.reduce((s, t) => s + (t.distanceKm ?? 0), 0)
+  const openInvoices = invoices.filter(i => i.status === 'sent' || i.status === 'overdue')
+  const totalOpen = openInvoices.reduce((s, i) => s + (i.total ?? 0), 0)
+
+  const stats = [
+    { label: 'Ritten', value: trips.length.toString(), icon: Route, color: 'bg-blue-50 text-blue-600' },
+    { label: 'Totaal km', value: `${totalKm.toFixed(0)} km`, icon: TrendingUp, color: 'bg-green-50 text-green-600' },
+    { label: 'Openstaand', value: formatCurrency(totalOpen), icon: Receipt, color: 'bg-orange-50 text-orange-600' },
+    { label: 'Facturen', value: invoices.length.toString(), icon: Clock, color: 'bg-purple-50 text-purple-600' },
+  ]
+
+  if (loading) return <div className="p-8 text-slate-400">Laden...</div>
+
+  return (
+    <div className="p-8">
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+        <p className="text-slate-500 mt-1">Welkom, {profile?.fullName}</p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        {stats.map(({ label, value, icon: Icon, color }) => (
+          <div key={label} className="bg-white rounded-xl border border-slate-200 p-5">
+            <div className={`inline-flex p-2.5 rounded-lg ${color} mb-3`}><Icon className="w-5 h-5" /></div>
+            <div className="text-2xl font-bold text-slate-900">{value}</div>
+            <div className="text-sm text-slate-500 mt-0.5">{label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white rounded-xl border border-slate-200">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+            <h2 className="font-semibold text-slate-900">Laatste ritten</h2>
+            <Link href="/dashboard/ritten" className="text-sm text-blue-600 hover:underline">Alles bekijken</Link>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {trips.length === 0 && <div className="px-6 py-8 text-center text-slate-400 text-sm">Nog geen ritten</div>}
+            {trips.map(t => (
+              <div key={t.id} className="flex items-center justify-between px-6 py-3.5">
+                <div>
+                  <div className="text-sm font-medium text-slate-800">{t.clientName ?? '—'}</div>
+                  <div className="text-xs text-slate-400">{t.startTime ? formatDate(t.startTime.toDate ? t.startTime.toDate() : t.startTime) : '—'} · {t.distanceKm ?? '—'} km</div>
+                </div>
+                <StatusBadge status={t.status} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl border border-slate-200">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+            <h2 className="font-semibold text-slate-900">Laatste facturen</h2>
+            <Link href="/dashboard/facturen" className="text-sm text-blue-600 hover:underline">Alles bekijken</Link>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {invoices.length === 0 && <div className="px-6 py-8 text-center text-slate-400 text-sm">Nog geen facturen</div>}
+            {invoices.map(inv => (
+              <div key={inv.id} className="flex items-center justify-between px-6 py-3.5">
+                <div>
+                  <div className="text-sm font-medium text-slate-800">{inv.invoiceNumber}</div>
+                  <div className="text-xs text-slate-400">{inv.clientName} · {inv.issueDate ? formatDate(inv.issueDate.toDate ? inv.issueDate.toDate() : inv.issueDate) : '—'}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm font-semibold text-slate-900">{formatCurrency(inv.total)}</div>
+                  <StatusBadge status={inv.status} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
