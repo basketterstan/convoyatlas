@@ -16,7 +16,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     if (!loading && !user) router.replace('/login')
     if (!loading && user && profile === null) {
-      signOut(auth).then(() => router.replace('/register'))
+      // Profile ontbreekt — Auth account bestaat maar Firestore profiel niet.
+      // Stuur naar register om het account te voltooien, zonder uitloggen.
+      router.replace('/register')
     }
   }, [user, profile, loading, router])
 
