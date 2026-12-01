@@ -2,16 +2,21 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { signOut } from 'firebase/auth'
+import { auth } from '@/lib/firebase'
 import { Sidebar } from '@/components/ui/Sidebar'
 import { useAuth } from '@/contexts/AuthContext'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth()
+  const { user, profile, loading } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login')
-  }, [user, loading, router])
+    if (!loading && user && profile === null) {
+      signOut(auth).then(() => router.replace('/register'))
+    }
+  }, [user, profile, loading, router])
 
   if (loading) {
     return (

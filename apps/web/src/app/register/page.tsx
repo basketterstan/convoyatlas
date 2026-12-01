@@ -4,9 +4,9 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { createUserWithEmailAndPassword } from 'firebase/auth'
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
-import { createCompany, setProfile } from '@/lib/firestore'
+import { createCompany, setProfile, getProfile } from '@/lib/firestore'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -18,22 +18,41 @@ export default function RegisterPage() {
     setForm(f => ({ ...f, [key]: value }))
   }
 
+  async function completeSetup(uid: string) {
+    const companyId = await createCompany({ name: form.companyName })
+    await setProfile(uid, {
+      fullName: form.fullName,
+      email: form.email,
+      companyId,
+      role: 'admin',
+    })
+    router.replace('/dashboard')
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     setError('')
     try {
       const { user } = await createUserWithEmailAndPassword(auth, form.email, form.password)
-      const companyId = await createCompany({ name: form.companyName })
-      await setProfile(user.uid, {
-        fullName: form.fullName,
-        email: form.email,
-        companyId,
-        role: 'admin',
-      })
-      router.replace('/dashboard')
+      await completeSetup(user.uid)
     } catch (err: any) {
-      setError(err.message ?? 'Registratie mislukt.')
+      if (err.code === 'auth/email-already-in-use') {
+        // Account bestaat al — probeer in te loggen en setup af te ronden
+        try {
+          const { user } = await signInWithEmailAndPassword(auth, form.email, form.password)
+          const existing = await getProfile(user.uid)
+          if (existing?.companyId) {
+            router.replace('/dashboard')
+          } else {
+            await completeSetup(user.uid)
+          }
+        } catch {
+          setError('E-mailadres is al in gebruik. Probeer in te loggen.')
+        }
+      } else {
+        setError(err.message ?? 'Registratie mislukt.')
+      }
     }
     setLoading(false)
   }
