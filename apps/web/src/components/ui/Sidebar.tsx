@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   Truck, LayoutDashboard, Route, Users, Settings,
@@ -31,9 +32,7 @@ export function Sidebar() {
   return (
     <aside className="flex flex-col w-64 min-h-screen bg-slate-900 text-slate-300">
       <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-800">
-        <div className="flex items-center justify-center w-9 h-9 bg-blue-600 rounded-xl">
-          <Truck className="w-5 h-5 text-white" />
-        </div>
+        <Image src="/logo.png" alt="ConvoyAtlas" width={36} height={36} className="rounded-lg" />
         <span className="font-semibold text-white text-lg">ConvoyAtlas</span>
       </div>
 
