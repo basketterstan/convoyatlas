@@ -6,6 +6,7 @@ import { Resend } from 'resend'
 
 initializeApp()
 
+// v2
 const resendApiKey = defineSecret('RESEND_API_KEY')
 
 export const sendDriverInvite = onDocumentCreated(

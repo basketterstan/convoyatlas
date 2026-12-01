@@ -3,28 +3,41 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { getDrivers } from '@/lib/firestore'
+import { getDrivers, getPendingInvitations, deleteInvitation } from '@/lib/firestore'
 import { InviteerChauffeur } from '@/components/ui/InviteerChauffeur'
-import { UserCircle } from 'lucide-react'
+import { UserCircle, Mail, X } from 'lucide-react'
 
 export default function ChauffeursPage() {
   const { profile } = useAuth()
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const [chauffeurs, setChauffeurs] = useState<any[]>([])
+  const [invites, setInvites] = useState<any[]>([])
 
   async function load() {
     if (!profile?.companyId) return
-    setChauffeurs(await getDrivers(profile.companyId))
+    const [drivers, pending] = await Promise.all([
+      getDrivers(profile.companyId),
+      getPendingInvitations(profile.companyId),
+    ])
+    setChauffeurs(drivers)
+    setInvites(pending)
   }
 
   useEffect(() => { load() }, [profile?.companyId])
+
+  async function cancelInvite(email: string) {
+    await deleteInvitation(email)
+    setInvites(prev => prev.filter(i => i.email !== email))
+  }
+
+  const totalCount = chauffeurs.length + invites.length
 
   return (
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">{t('driversTitle')}</h1>
-          <p className="text-slate-500 mt-1">{chauffeurs.length} {t('drivers').toLowerCase()}</p>
+          <p className="text-slate-500 mt-1">{totalCount} {t('drivers').toLowerCase()}</p>
         </div>
         <InviteerChauffeur onAdded={load} />
       </div>
@@ -45,6 +58,33 @@ export default function ChauffeursPage() {
                   </span>
                 </div>
               </div>
+            </div>
+          </div>
+        ))}
+
+        {invites.map(inv => (
+          <div key={inv.email} className="bg-white rounded-xl border border-dashed border-amber-300 p-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-amber-50 rounded-full flex items-center justify-center">
+                  <Mail className="w-5 h-5 text-amber-500" />
+                </div>
+                <div>
+                  <div className="font-semibold text-slate-900 text-sm">{inv.email}</div>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
+                      {lang === 'nl' ? 'Uitgenodigd' : 'Invited'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => cancelInvite(inv.email)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                title={lang === 'nl' ? 'Uitnodiging annuleren' : 'Cancel invitation'}
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           </div>
         ))}

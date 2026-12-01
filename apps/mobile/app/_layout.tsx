@@ -1,21 +1,25 @@
 import { useEffect, useState } from 'react'
 import { Stack } from 'expo-router'
-import { supabase } from '../lib/supabase'
-import { Session } from '@supabase/supabase-js'
+import { onAuthStateChanged } from 'firebase/auth'
+import { router } from 'expo-router'
+import { auth } from '../lib/firebase'
 
 export default function RootLayout() {
-  const [session, setSession] = useState<Session | null>(null)
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => setSession(session))
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session)
+    const unsub = onAuthStateChanged(auth, user => {
+      if (!ready) {
+        setReady(true)
+        if (!user) router.replace('/login')
+      }
     })
-    return () => subscription.unsubscribe()
+    return unsub
   }, [])
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
       <Stack.Screen name="login/index" />
       <Stack.Screen name="dashboard/index" />
       <Stack.Screen name="rit/nieuw" />

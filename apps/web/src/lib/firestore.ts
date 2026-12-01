@@ -182,6 +182,11 @@ export async function getInvitation(email: string) {
   return snap.exists() ? snap.data() : null
 }
 
+export async function getPendingInvitations(companyId: string) {
+  const snap = await getDocs(query(collection(db, 'invitations'), where('companyId', '==', companyId)))
+  return snap.docs.map(d => ({ email: d.id, ...d.data() }))
+}
+
 export async function deleteInvitation(email: string) {
   await deleteDoc(doc(db, 'invitations', email.toLowerCase()))
 }
