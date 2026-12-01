@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { getTrips, getInvoices } from '@/lib/firestore'
+import { getTrips, getDriverTrips, getInvoices } from '@/lib/firestore'
 import { formatCurrency, formatDate } from '@/lib/format'
-import { Receipt, Route, TrendingUp, Clock } from 'lucide-react'
+import { Receipt, Route, TrendingUp, Clock, CheckCircle } from 'lucide-react'
 import Link from 'next/link'
 
 function StatusBadge({ status }: { status: string }) {
@@ -23,7 +23,7 @@ function StatusBadge({ status }: { status: string }) {
   return <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${map[status] ?? 'bg-slate-100 text-slate-600'}`}>{labels[status] ?? status}</span>
 }
 
-export default function DashboardPage() {
+function AdminDashboard() {
   const { profile } = useAuth()
   const { t } = useLang()
   const [trips, setTrips] = useState<any[]>([])
@@ -58,7 +58,6 @@ export default function DashboardPage() {
         <h1 className="text-2xl font-bold text-slate-900">{t('dashboard')}</h1>
         <p className="text-slate-500 mt-1">{t('welcome')}, {profile?.fullName}</p>
       </div>
-
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
         {stats.map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="bg-white rounded-xl border border-slate-200 p-5">
@@ -68,7 +67,6 @@ export default function DashboardPage() {
           </div>
         ))}
       </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl border border-slate-200">
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
@@ -88,7 +86,6 @@ export default function DashboardPage() {
             ))}
           </div>
         </div>
-
         <div className="bg-white rounded-xl border border-slate-200">
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
             <h2 className="font-semibold text-slate-900">{t('recentInvoices')}</h2>
@@ -113,4 +110,111 @@ export default function DashboardPage() {
       </div>
     </div>
   )
+}
+
+function DriverDashboard() {
+  const { profile } = useAuth()
+  const { t, lang } = useLang()
+  const [trips, setTrips] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!profile?.companyId || !profile?.id) return
+    getDriverTrips(profile.companyId, profile.id, 20).then(tr => {
+      setTrips(tr)
+      setLoading(false)
+    })
+  }, [profile?.companyId, profile?.id])
+
+  const totalKm = trips.reduce((s, t) => s + (t.distanceKm ?? 0), 0)
+  const completedTrips = trips.filter(t => t.status === 'completed' || t.status === 'invoiced')
+  const activeTrip = trips.find(t => t.status === 'in_progress')
+
+  if (loading) return <div className="p-8 text-slate-400">{t('loading')}</div>
+
+  return (
+    <div className="p-8">
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-slate-900">{t('dashboard')}</h1>
+        <p className="text-slate-500 mt-1">{t('welcome')}, {profile?.fullName}</p>
+      </div>
+
+      {activeTrip && (
+        <div className="mb-6 bg-yellow-50 border border-yellow-200 rounded-xl p-5 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-3 h-3 bg-yellow-400 rounded-full animate-pulse" />
+            <div>
+              <div className="font-semibold text-yellow-900">
+                {lang === 'nl' ? 'Rit onderweg' : 'Trip in progress'}
+              </div>
+              <div className="text-sm text-yellow-700">{activeTrip.clientName ?? '—'}</div>
+            </div>
+          </div>
+          <Link
+            href={`/dashboard/ritten/${activeTrip.id}`}
+            className="text-sm font-medium text-yellow-700 hover:text-yellow-900 underline"
+          >
+            {t('open')}
+          </Link>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+        <div className="bg-white rounded-xl border border-slate-200 p-5">
+          <div className="inline-flex p-2.5 rounded-lg bg-blue-50 text-blue-600 mb-3"><Route className="w-5 h-5" /></div>
+          <div className="text-2xl font-bold text-slate-900">{trips.length}</div>
+          <div className="text-sm text-slate-500 mt-0.5">{lang === 'nl' ? 'Totaal ritten' : 'Total trips'}</div>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 p-5">
+          <div className="inline-flex p-2.5 rounded-lg bg-green-50 text-green-600 mb-3"><TrendingUp className="w-5 h-5" /></div>
+          <div className="text-2xl font-bold text-slate-900">{totalKm.toFixed(0)} km</div>
+          <div className="text-sm text-slate-500 mt-0.5">{t('totalKm')}</div>
+        </div>
+        <div className="bg-white rounded-xl border border-slate-200 p-5">
+          <div className="inline-flex p-2.5 rounded-lg bg-emerald-50 text-emerald-600 mb-3"><CheckCircle className="w-5 h-5" /></div>
+          <div className="text-2xl font-bold text-slate-900">{completedTrips.length}</div>
+          <div className="text-sm text-slate-500 mt-0.5">{lang === 'nl' ? 'Voltooide ritten' : 'Completed trips'}</div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl border border-slate-200">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+          <h2 className="font-semibold text-slate-900">{t('recentTrips')}</h2>
+          <Link href="/dashboard/ritten" className="text-sm text-blue-600 hover:underline">{t('viewAll')}</Link>
+        </div>
+        <div className="divide-y divide-slate-100">
+          {trips.length === 0 && (
+            <div className="px-6 py-12 text-center">
+              <Route className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+              <p className="text-slate-400 text-sm">{t('noTripsYet')}</p>
+              <Link href="/dashboard/ritten/nieuw" className="mt-3 inline-flex items-center text-sm text-blue-600 hover:underline font-medium">
+                {t('newTrip')} →
+              </Link>
+            </div>
+          )}
+          {trips.slice(0, 8).map(tr => {
+            const date = tr.startTime?.toDate ? tr.startTime.toDate() : tr.startTime ? new Date(tr.startTime) : null
+            return (
+              <Link key={tr.id} href={`/dashboard/ritten/${tr.id}`} className="flex items-center justify-between px-6 py-3.5 hover:bg-slate-50">
+                <div>
+                  <div className="text-sm font-medium text-slate-800">{tr.clientName ?? '—'}</div>
+                  <div className="text-xs text-slate-400 mt-0.5">{date ? formatDate(date) : '—'} · {tr.distanceKm ?? '—'} km</div>
+                </div>
+                <StatusBadge status={tr.status} />
+              </Link>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function DashboardPage() {
+  const { profile, loading } = useAuth()
+  const { t } = useLang()
+
+  if (loading) return <div className="p-8 text-slate-400">{t('loading')}</div>
+
+  return profile?.role === 'driver' ? <DriverDashboard /> : <AdminDashboard />
 }
