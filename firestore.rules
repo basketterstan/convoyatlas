@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Users can read/write their own profile
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Company data: only members of that company
+    match /companies/{companyId} {
+      allow read, write: if request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.companyId == companyId;
+
+      match /{subcollection}/{docId} {
+        allow read, write: if request.auth != null
+          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.companyId == companyId;
+      }
+    }
+
+    // Invitations: authenticated users can create, anyone can read/delete (for registration flow)
+    match /invitations/{email} {
+      allow create: if request.auth != null;
+      allow read: if true;
+      allow delete: if true;
+    }
+  }
+}
