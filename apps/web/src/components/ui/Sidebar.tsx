@@ -10,13 +10,17 @@ import {
 import { signOut } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
 import { useLang } from '@/contexts/LanguageContext'
+import { useAuth } from '@/contexts/AuthContext'
 
 export function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const { t, lang, setLang } = useLang()
+  const { profile } = useAuth()
 
-  const navItems = [
+  const isDriver = profile?.role === 'driver'
+
+  const adminNav = [
     { href: '/dashboard', label: t('dashboard'), icon: LayoutDashboard },
     { href: '/dashboard/ritten', label: t('trips'), icon: Route },
     { href: '/dashboard/facturen', label: t('invoices'), icon: Receipt },
@@ -25,6 +29,13 @@ export function Sidebar() {
     { href: '/dashboard/chauffeurs', label: t('drivers'), icon: Truck },
     { href: '/dashboard/instellingen', label: t('settings'), icon: Settings },
   ]
+
+  const driverNav = [
+    { href: '/dashboard', label: t('dashboard'), icon: LayoutDashboard },
+    { href: '/dashboard/ritten', label: t('trips'), icon: Route },
+  ]
+
+  const navItems = isDriver ? driverNav : adminNav
 
   async function handleLogout() {
     await signOut(auth)
