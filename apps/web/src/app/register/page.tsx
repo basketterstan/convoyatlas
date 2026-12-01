@@ -1,28 +1,49 @@
 'use client'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect, Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
-import { createCompany, setProfile, getProfile } from '@/lib/firestore'
+import { createCompany, setProfile, getProfile, getInvitation, deleteInvitation } from '@/lib/firestore'
 import { useLang } from '@/contexts/LanguageContext'
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter()
-  const { t } = useLang()
-  const [form, setForm] = useState({ fullName: '', email: '', password: '', companyName: '' })
+  const searchParams = useSearchParams()
+  const { t, lang } = useLang()
+
+  const inviteEmail = searchParams.get('invite') ?? ''
+  const isInvite = !!inviteEmail
+
+  const [form, setForm] = useState({ fullName: '', email: inviteEmail, password: '', companyName: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [inviteValid, setInviteValid] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    if (!inviteEmail) return
+    getInvitation(inviteEmail).then(inv => {
+      setInviteValid(!!inv)
+      if (!inv) setError(isInvite ? (lang === 'nl' ? 'Uitnodiging niet gevonden of al gebruikt.' : 'Invitation not found or already used.') : '')
+    })
+  }, [inviteEmail])
 
   function update(key: string, value: string) {
     setForm(f => ({ ...f, [key]: value }))
   }
 
   async function completeSetup(uid: string) {
-    const companyId = await createCompany({ name: form.companyName })
-    await setProfile(uid, { fullName: form.fullName, email: form.email, companyId, role: 'admin' })
+    if (isInvite) {
+      const inv = await getInvitation(form.email.toLowerCase())
+      if (!inv) throw new Error('Invitation not found')
+      await setProfile(uid, { fullName: form.fullName, email: form.email, companyId: inv.companyId, role: 'driver' })
+      await deleteInvitation(form.email.toLowerCase())
+    } else {
+      const companyId = await createCompany({ name: form.companyName })
+      await setProfile(uid, { fullName: form.fullName, email: form.email, companyId, role: 'admin' })
+    }
     router.replace('/dashboard')
   }
 
@@ -50,37 +71,84 @@ export default function RegisterPage() {
     setLoading(false)
   }
 
+  const fields = isInvite
+    ? [
+        { label: t('yourName'), key: 'fullName', type: 'text', placeholder: 'Jan Janssen' },
+        { label: t('email'), key: 'email', type: 'email', placeholder: 'you@company.com', readOnly: true },
+        { label: t('passwordMin'), key: 'password', type: 'password', placeholder: '••••••••' },
+      ]
+    : [
+        { label: t('yourName'), key: 'fullName', type: 'text', placeholder: 'Jan Janssen' },
+        { label: t('companyName'), key: 'companyName', type: 'text', placeholder: 'Transport Janssen BV' },
+        { label: t('email'), key: 'email', type: 'email', placeholder: 'you@company.com' },
+        { label: t('passwordMin'), key: 'password', type: 'password', placeholder: '••••••••' },
+      ]
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Image src="/logo.png" alt="ConvoyAtlas" width={100} height={100} className="mx-auto mb-3" />
-          <p className="text-slate-500">{t('registerTitle')}</p>
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {[
-              { label: t('yourName'), key: 'fullName', type: 'text', placeholder: 'Jan Janssen' },
-              { label: t('companyName'), key: 'companyName', type: 'text', placeholder: 'Transport Janssen BV' },
-              { label: t('email'), key: 'email', type: 'email', placeholder: 'you@company.com' },
-              { label: t('passwordMin'), key: 'password', type: 'password', placeholder: '••••••••' },
-            ].map(f => (
-              <div key={f.key}>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">{f.label}</label>
-                <input type={f.type} value={(form as any)[f.key]} onChange={e => update(f.key, e.target.value)} className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder={f.placeholder} required minLength={f.key === 'password' ? 8 : undefined} />
-              </div>
-            ))}
-            {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>}
-            <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 rounded-lg transition-colors">
-              {loading ? t('registering') : t('registerBtn')}
-            </button>
-          </form>
-          <p className="text-center text-sm text-slate-500 mt-6">
-            {t('haveAccount')} <Link href="/login" className="text-blue-600 hover:underline font-medium">{t('loginLink')}</Link>
+          <p className="text-slate-500">
+            {isInvite
+              ? (lang === 'nl' ? 'Maak uw chauffeursprofiel aan' : 'Create your driver profile')
+              : t('registerTitle')}
           </p>
         </div>
+
+        {isInvite && inviteValid === false ? (
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
+            <p className="text-red-600 text-sm mb-4">{error}</p>
+            <Link href="/register" className="text-blue-600 hover:underline text-sm">{t('registerHere')}</Link>
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+            {isInvite && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 text-sm text-blue-800 mb-5">
+                {lang === 'nl'
+                  ? '✓ U bent uitgenodigd door uw werkgever. Maak uw eigen wachtwoord aan.'
+                  : '✓ You have been invited by your employer. Create your own password.'}
+              </div>
+            )}
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {fields.map(f => (
+                <div key={f.key}>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">{f.label}</label>
+                  <input
+                    type={f.type}
+                    value={(form as any)[f.key]}
+                    onChange={e => update(f.key, e.target.value)}
+                    readOnly={'readOnly' in f && f.readOnly}
+                    className={`w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${'readOnly' in f && f.readOnly ? 'bg-slate-50 text-slate-500' : ''}`}
+                    placeholder={f.placeholder}
+                    required
+                    minLength={f.key === 'password' ? 8 : undefined}
+                  />
+                </div>
+              ))}
+              {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>}
+              <button
+                type="submit"
+                disabled={loading || (isInvite && inviteValid === false)}
+                className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 rounded-lg transition-colors"
+              >
+                {loading ? t('registering') : t('registerBtn')}
+              </button>
+            </form>
+            <p className="text-center text-sm text-slate-500 mt-6">
+              {t('haveAccount')} <Link href="/login" className="text-blue-600 hover:underline font-medium">{t('loginLink')}</Link>
+            </p>
+          </div>
+        )}
       </div>
     </div>
+  )
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense>
+      <RegisterForm />
+    </Suspense>
   )
 }

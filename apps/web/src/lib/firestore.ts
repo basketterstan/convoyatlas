@@ -166,3 +166,22 @@ export async function getDrivers(companyId: string) {
   const snap = await getDocs(query(collection(db, 'users'), where('companyId', '==', companyId), orderBy('fullName')))
   return snap.docs.map(d => ({ id: d.id, ...d.data() }))
 }
+
+// ─── Invitations ─────────────────────────────────────────────────────────────
+
+export async function createInvitation(email: string, companyId: string) {
+  await setDoc(doc(db, 'invitations', email.toLowerCase()), {
+    companyId,
+    createdAt: Timestamp.now(),
+    status: 'pending',
+  })
+}
+
+export async function getInvitation(email: string) {
+  const snap = await getDoc(doc(db, 'invitations', email.toLowerCase()))
+  return snap.exists() ? snap.data() : null
+}
+
+export async function deleteInvitation(email: string) {
+  await deleteDoc(doc(db, 'invitations', email.toLowerCase()))
+}
