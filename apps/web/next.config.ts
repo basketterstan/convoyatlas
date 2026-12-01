@@ -6,7 +6,6 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   images: { unoptimized: true },
   typescript: { ignoreBuildErrors: true },
-  eslint: { ignoreDuringBuilds: true },
   turbopack: {
     root: path.resolve(__dirname, "../.."),
     rules: {
