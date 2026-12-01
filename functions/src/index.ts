@@ -6,7 +6,6 @@ import { Resend } from 'resend'
 
 initializeApp()
 
-// v2
 const resendApiKey = defineSecret('RESEND_API_KEY')
 
 export const sendDriverInvite = onDocumentCreated(
@@ -30,7 +29,7 @@ export const sendDriverInvite = onDocumentCreated(
     await resend.emails.send({
       from: 'ConvoyAtlas <noreply@convoyatlas.com>',
       to: email,
-      subject: `Uitnodiging van ${companyName} — ConvoyAtlas`,
+      subject: `You've been invited by ${companyName} — ConvoyAtlas`,
       html: `
 <!DOCTYPE html>
 <html>
@@ -41,29 +40,29 @@ export const sendDriverInvite = onDocumentCreated(
       <div style="display: inline-block; background: #2563eb; border-radius: 12px; padding: 12px 20px; margin-bottom: 16px;">
         <span style="color: white; font-size: 20px; font-weight: 800;">🚛 ConvoyAtlas</span>
       </div>
-      <h1 style="margin: 0; font-size: 22px; color: #0f172a;">U bent uitgenodigd!</h1>
+      <h1 style="margin: 0; font-size: 22px; color: #0f172a;">You've been invited!</h1>
     </div>
 
     <p style="color: #475569; font-size: 15px; line-height: 1.6; margin-bottom: 8px;">
-      <strong>${companyName}</strong> heeft u uitgenodigd om als chauffeur aan de slag te gaan op ConvoyAtlas.
+      <strong>${companyName}</strong> has invited you to join ConvoyAtlas as a driver.
     </p>
     <p style="color: #475569; font-size: 15px; line-height: 1.6; margin-bottom: 32px;">
-      Klik op de knop hieronder om uw eigen account aan te maken. U kiest zelf uw wachtwoord.
+      Click the button below to create your account. You'll set your own password.
     </p>
 
     <div style="text-align: center; margin-bottom: 32px;">
       <a href="${link}" style="display: inline-block; background: #2563eb; color: white; text-decoration: none; font-size: 16px; font-weight: 700; padding: 14px 32px; border-radius: 10px;">
-        Account aanmaken
+        Create account
       </a>
     </div>
 
     <p style="color: #94a3b8; font-size: 12px; text-align: center; margin: 0;">
-      Of kopieer deze link: <a href="${link}" style="color: #2563eb;">${link}</a>
+      Or copy this link: <a href="${link}" style="color: #2563eb;">${link}</a>
     </p>
 
     <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;">
     <p style="color: #94a3b8; font-size: 11px; text-align: center; margin: 0;">
-      ConvoyAtlas · Ritregistratie &amp; facturatie voor vrachtwagenchauffeurs
+      ConvoyAtlas &middot; Trip tracking &amp; invoicing for truck drivers
     </p>
   </div>
 </body>
