@@ -6,9 +6,11 @@ import { signOut } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
 import { Sidebar } from '@/components/ui/Sidebar'
 import { useAuth } from '@/contexts/AuthContext'
+import { useLang } from '@/contexts/LanguageContext'
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, profile, loading } = useAuth()
+  const { t } = useLang()
   const router = useRouter()
 
   useEffect(() => {
@@ -21,7 +23,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50">
-        <div className="text-slate-400 text-sm">Laden...</div>
+        <div className="text-slate-400 text-sm">{t('loading')}</div>
       </div>
     )
   }

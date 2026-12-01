@@ -3,20 +3,22 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
+import { useLang } from '@/contexts/LanguageContext'
 import { getInvoice, getInvoiceItems, getClient, updateInvoice } from '@/lib/firestore'
 import { formatDate, formatCurrency } from '@/lib/format'
 import { Download, Send, CheckCircle, Printer } from 'lucide-react'
 
-const statusConfig: Record<string, { label: string; cls: string }> = {
-  draft: { label: 'Concept', cls: 'bg-slate-100 text-slate-600' },
-  sent: { label: 'Verzonden', cls: 'bg-blue-100 text-blue-700' },
-  paid: { label: 'Betaald', cls: 'bg-green-100 text-green-700' },
-  overdue: { label: 'Achterstallig', cls: 'bg-red-100 text-red-700' },
+const statusCls: Record<string, string> = {
+  draft: 'bg-slate-100 text-slate-600',
+  sent: 'bg-blue-100 text-blue-700',
+  paid: 'bg-green-100 text-green-700',
+  overdue: 'bg-red-100 text-red-700',
 }
 
 export function FactuurDetailClient() {
   const { id } = useParams<{ id: string }>()
   const { profile } = useAuth()
+  const { t } = useLang()
   const [factuur, setFactuur] = useState<any>(null)
   const [items, setItems] = useState<any[]>([])
   const [client, setClient] = useState<any>(null)
@@ -49,8 +51,9 @@ export function FactuurDetailClient() {
     URL.revokeObjectURL(url)
   }
 
-  if (!factuur) return <div className="p-8 text-slate-400">Laden...</div>
-  const badge = statusConfig[factuur.status] ?? { label: factuur.status, cls: 'bg-slate-100 text-slate-600' }
+  if (!factuur) return <div className="p-8 text-slate-400">{t('loading')}</div>
+  const badgeCls = statusCls[factuur.status] ?? 'bg-slate-100 text-slate-600'
+  const statusLabel = (s: string) => ({ draft: t('draft'), sent: t('sent'), paid: t('paid'), overdue: t('overdue') }[s] ?? s)
   const issueDate = factuur.issueDate?.toDate ? factuur.issueDate.toDate() : factuur.issueDate ? new Date(factuur.issueDate) : null
   const dueDate = factuur.dueDate?.toDate ? factuur.dueDate.toDate() : factuur.dueDate ? new Date(factuur.dueDate) : null
 
@@ -60,15 +63,15 @@ export function FactuurDetailClient() {
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold text-slate-900">{factuur.invoiceNumber}</h1>
-            <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${badge.cls}`}>{badge.label}</span>
+            <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${badgeCls}`}>{statusLabel(factuur.status)}</span>
           </div>
-          <p className="text-slate-500 mt-1">{issueDate ? `Aangemaakt op ${formatDate(issueDate)}` : ''}</p>
+          <p className="text-slate-500 mt-1">{issueDate ? `${t('createdOn')} ${formatDate(issueDate)}` : ''}</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => window.print()} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50"><Printer className="w-4 h-4" />Afdrukken</button>
+          <button onClick={() => window.print()} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50"><Printer className="w-4 h-4" />{t('print')}</button>
           <button onClick={downloadHtml} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50"><Download className="w-4 h-4" />HTML</button>
-          {factuur.status === 'draft' && <button onClick={() => updateStatus('sent')} disabled={updating === 'sent'} className="inline-flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm disabled:opacity-60"><Send className="w-4 h-4" />{updating === 'sent' ? '...' : 'Verzonden'}</button>}
-          {factuur.status === 'sent' && <button onClick={() => updateStatus('paid')} disabled={updating === 'paid'} className="inline-flex items-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm disabled:opacity-60"><CheckCircle className="w-4 h-4" />{updating === 'paid' ? '...' : 'Betaald'}</button>}
+          {factuur.status === 'draft' && <button onClick={() => updateStatus('sent')} disabled={updating === 'sent'} className="inline-flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm disabled:opacity-60"><Send className="w-4 h-4" />{updating === 'sent' ? '...' : t('markSent')}</button>}
+          {factuur.status === 'sent' && <button onClick={() => updateStatus('paid')} disabled={updating === 'paid'} className="inline-flex items-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm disabled:opacity-60"><CheckCircle className="w-4 h-4" />{updating === 'paid' ? '...' : t('markPaid')}</button>}
         </div>
       </div>
 
@@ -79,18 +82,18 @@ export function FactuurDetailClient() {
             <p className="text-xs text-slate-400 mt-0.5">convoyatlas.com</p>
           </div>
           <div className="text-right">
-            <div className="text-3xl font-bold text-blue-600 mb-2">FACTUUR</div>
+            <div className="text-3xl font-bold text-blue-600 mb-2">{t('invoice').toUpperCase()}</div>
             <div className="text-sm text-slate-500 space-y-0.5">
-              <div>Nr: <span className="text-slate-800 font-medium">{factuur.invoiceNumber}</span></div>
-              {issueDate && <div>Datum: <span className="text-slate-800">{formatDate(issueDate)}</span></div>}
-              {dueDate && <div>Vervalt: <span className="text-slate-800">{formatDate(dueDate)}</span></div>}
+              <div>{t('invoiceNumber')}: <span className="text-slate-800 font-medium">{factuur.invoiceNumber}</span></div>
+              {issueDate && <div>{t('date')}: <span className="text-slate-800">{formatDate(issueDate)}</span></div>}
+              {dueDate && <div>{t('dueDate')}: <span className="text-slate-800">{formatDate(dueDate)}</span></div>}
             </div>
           </div>
         </div>
 
         {client && (
           <div className="mb-8">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Factuur aan</p>
+            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">{t('invoiceTo')}</p>
             <p className="font-semibold">{client.name}</p>
             <p className="text-sm text-slate-600">{client.address}</p>
             <p className="text-sm text-slate-600">{client.postalCode} {client.city}</p>
@@ -99,7 +102,7 @@ export function FactuurDetailClient() {
         )}
 
         <table className="w-full text-sm mb-8">
-          <thead><tr className="border-b-2 border-slate-200"><th className="pb-2 text-left font-semibold text-slate-700">Omschrijving</th><th className="pb-2 text-right font-semibold text-slate-700">Bedrag</th><th className="pb-2 text-right font-semibold text-slate-700">BTW</th><th className="pb-2 text-right font-semibold text-slate-700">Totaal</th></tr></thead>
+          <thead><tr className="border-b-2 border-slate-200"><th className="pb-2 text-left font-semibold text-slate-700">{t('description')}</th><th className="pb-2 text-right font-semibold text-slate-700">{t('amount')}</th><th className="pb-2 text-right font-semibold text-slate-700">{t('vat')}</th><th className="pb-2 text-right font-semibold text-slate-700">{t('total')}</th></tr></thead>
           <tbody className="divide-y divide-slate-100">
             {items.map(item => (
               <tr key={item.id}><td className="py-3 text-slate-700">{item.description}</td><td className="py-3 text-right">{formatCurrency(item.unitPrice)}</td><td className="py-3 text-right text-slate-500">{item.vatRate}%</td><td className="py-3 text-right font-medium">{formatCurrency(item.total)}</td></tr>
@@ -108,11 +111,11 @@ export function FactuurDetailClient() {
         </table>
 
         <div className="flex justify-end"><div className="w-64 space-y-2 text-sm">
-          <div className="flex justify-between text-slate-600"><span>Subtotaal</span><span>{formatCurrency(factuur.subtotal)}</span></div>
-          <div className="flex justify-between text-slate-600"><span>BTW</span><span>{formatCurrency(factuur.vatAmount)}</span></div>
-          <div className="flex justify-between font-bold text-slate-900 text-base border-t border-slate-200 pt-2"><span>Totaal</span><span>{formatCurrency(factuur.total)}</span></div>
+          <div className="flex justify-between text-slate-600"><span>{t('subtotal')}</span><span>{formatCurrency(factuur.subtotal)}</span></div>
+          <div className="flex justify-between text-slate-600"><span>{t('vat')}</span><span>{formatCurrency(factuur.vatAmount)}</span></div>
+          <div className="flex justify-between font-bold text-slate-900 text-base border-t border-slate-200 pt-2"><span>{t('total')}</span><span>{formatCurrency(factuur.total)}</span></div>
         </div></div>
-        {factuur.notes && <div className="mt-8 pt-6 border-t border-slate-100"><p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">Opmerkingen</p><p className="text-sm text-slate-600">{factuur.notes}</p></div>}
+        {factuur.notes && <div className="mt-8 pt-6 border-t border-slate-100"><p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">{t('notes')}</p><p className="text-sm text-slate-600">{factuur.notes}</p></div>}
       </div>
     </div>
   )

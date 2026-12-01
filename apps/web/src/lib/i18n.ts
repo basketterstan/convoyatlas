@@ -135,6 +135,8 @@ export const translations = {
     html: 'HTML',
     markSent: 'Mark as sent',
     markPaid: 'Mark as paid',
+    createdOn: 'Created on',
+    invoiceTo: 'Invoice to',
 
     // Drivers page
     driversTitle: 'Drivers',
@@ -294,6 +296,8 @@ export const translations = {
     html: 'HTML',
     markSent: 'Markeer verzonden',
     markPaid: 'Markeer betaald',
+    createdOn: 'Aangemaakt op',
+    invoiceTo: 'Factuur aan',
 
     // Drivers page
     driversTitle: 'Chauffeurs',
