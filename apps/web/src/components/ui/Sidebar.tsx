@@ -9,20 +9,22 @@ import {
 } from 'lucide-react'
 import { signOut } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
-
-const navItems = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/dashboard/ritten', label: 'Ritten', icon: Route },
-  { href: '/dashboard/facturen', label: 'Facturen', icon: Receipt },
-  { href: '/dashboard/klanten', label: 'Klanten', icon: Users },
-  { href: '/dashboard/tarieven', label: 'Tarieven', icon: DollarSign },
-  { href: '/dashboard/chauffeurs', label: 'Chauffeurs', icon: Truck },
-  { href: '/dashboard/instellingen', label: 'Instellingen', icon: Settings },
-]
+import { useLang } from '@/contexts/LanguageContext'
 
 export function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
+  const { t, lang, setLang } = useLang()
+
+  const navItems = [
+    { href: '/dashboard', label: t('dashboard'), icon: LayoutDashboard },
+    { href: '/dashboard/ritten', label: t('trips'), icon: Route },
+    { href: '/dashboard/facturen', label: t('invoices'), icon: Receipt },
+    { href: '/dashboard/klanten', label: t('clients'), icon: Users },
+    { href: '/dashboard/tarieven', label: t('rates'), icon: DollarSign },
+    { href: '/dashboard/chauffeurs', label: t('drivers'), icon: Truck },
+    { href: '/dashboard/instellingen', label: t('settings'), icon: Settings },
+  ]
 
   async function handleLogout() {
     await signOut(auth)
@@ -56,13 +58,27 @@ export function Sidebar() {
       </nav>
 
       <div className="px-3 py-4 border-t border-slate-800 space-y-1">
+        <div className="flex items-center gap-1 px-3 py-2">
+          <button
+            onClick={() => setLang('en')}
+            className={`flex-1 py-1 rounded text-xs font-medium transition-colors ${lang === 'en' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
+          >
+            EN
+          </button>
+          <button
+            onClick={() => setLang('nl')}
+            className={`flex-1 py-1 rounded text-xs font-medium transition-colors ${lang === 'nl' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
+          >
+            NL
+          </button>
+        </div>
         <Link href="/dashboard/instellingen" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
           <UserCircle className="w-5 h-5" />
-          <span>Profiel</span>
+          <span>{t('profile')}</span>
         </Link>
         <button onClick={handleLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-400 hover:text-red-400 hover:bg-slate-800 transition-colors">
           <LogOut className="w-5 h-5" />
-          <span>Uitloggen</span>
+          <span>{t('logout')}</span>
         </button>
       </div>
     </aside>

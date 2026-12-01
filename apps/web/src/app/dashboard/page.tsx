@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { useLang } from '@/contexts/LanguageContext'
 import { getTrips, getInvoices } from '@/lib/firestore'
-import { formatCurrency, formatDate, formatDuration } from '@/lib/format'
+import { formatCurrency, formatDate } from '@/lib/format'
 import { Receipt, Route, TrendingUp, Clock } from 'lucide-react'
 import Link from 'next/link'
 
 function StatusBadge({ status }: { status: string }) {
+  const { t } = useLang()
   const map: Record<string, string> = {
     draft: 'bg-slate-100 text-slate-600', sent: 'bg-blue-100 text-blue-700',
     paid: 'bg-green-100 text-green-700', overdue: 'bg-red-100 text-red-700',
@@ -15,26 +17,24 @@ function StatusBadge({ status }: { status: string }) {
     invoiced: 'bg-blue-100 text-blue-700',
   }
   const labels: Record<string, string> = {
-    draft: 'Concept', sent: 'Verzonden', paid: 'Betaald', overdue: 'Achterstallig',
-    in_progress: 'Onderweg', completed: 'Voltooid', invoiced: 'Gefactureerd',
+    draft: t('draft'), sent: t('sent'), paid: t('paid'), overdue: t('overdue'),
+    in_progress: t('inProgress'), completed: t('completed'), invoiced: t('invoiced'),
   }
   return <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${map[status] ?? 'bg-slate-100 text-slate-600'}`}>{labels[status] ?? status}</span>
 }
 
 export default function DashboardPage() {
   const { profile } = useAuth()
+  const { t } = useLang()
   const [trips, setTrips] = useState<any[]>([])
   const [invoices, setInvoices] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     if (!profile?.companyId) return
-    Promise.all([
-      getTrips(profile.companyId, 5),
-      getInvoices(profile.companyId),
-    ]).then(([t, i]) => {
-      setTrips(t)
-      setInvoices(i.slice(0, 5))
+    Promise.all([getTrips(profile.companyId, 5), getInvoices(profile.companyId)]).then(([tr, inv]) => {
+      setTrips(tr)
+      setInvoices(inv.slice(0, 5))
       setLoading(false)
     })
   }, [profile?.companyId])
@@ -44,19 +44,19 @@ export default function DashboardPage() {
   const totalOpen = openInvoices.reduce((s, i) => s + (i.total ?? 0), 0)
 
   const stats = [
-    { label: 'Ritten', value: trips.length.toString(), icon: Route, color: 'bg-blue-50 text-blue-600' },
-    { label: 'Totaal km', value: `${totalKm.toFixed(0)} km`, icon: TrendingUp, color: 'bg-green-50 text-green-600' },
-    { label: 'Openstaand', value: formatCurrency(totalOpen), icon: Receipt, color: 'bg-orange-50 text-orange-600' },
-    { label: 'Facturen', value: invoices.length.toString(), icon: Clock, color: 'bg-purple-50 text-purple-600' },
+    { label: t('trips'), value: trips.length.toString(), icon: Route, color: 'bg-blue-50 text-blue-600' },
+    { label: t('totalKm'), value: `${totalKm.toFixed(0)} km`, icon: TrendingUp, color: 'bg-green-50 text-green-600' },
+    { label: t('outstanding'), value: formatCurrency(totalOpen), icon: Receipt, color: 'bg-orange-50 text-orange-600' },
+    { label: t('invoices'), value: invoices.length.toString(), icon: Clock, color: 'bg-purple-50 text-purple-600' },
   ]
 
-  if (loading) return <div className="p-8 text-slate-400">Laden...</div>
+  if (loading) return <div className="p-8 text-slate-400">{t('loading')}</div>
 
   return (
     <div className="p-8">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-        <p className="text-slate-500 mt-1">Welkom, {profile?.fullName}</p>
+        <h1 className="text-2xl font-bold text-slate-900">{t('dashboard')}</h1>
+        <p className="text-slate-500 mt-1">{t('welcome')}, {profile?.fullName}</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
@@ -72,18 +72,18 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl border border-slate-200">
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-            <h2 className="font-semibold text-slate-900">Laatste ritten</h2>
-            <Link href="/dashboard/ritten" className="text-sm text-blue-600 hover:underline">Alles bekijken</Link>
+            <h2 className="font-semibold text-slate-900">{t('recentTrips')}</h2>
+            <Link href="/dashboard/ritten" className="text-sm text-blue-600 hover:underline">{t('viewAll')}</Link>
           </div>
           <div className="divide-y divide-slate-100">
-            {trips.length === 0 && <div className="px-6 py-8 text-center text-slate-400 text-sm">Nog geen ritten</div>}
-            {trips.map(t => (
-              <div key={t.id} className="flex items-center justify-between px-6 py-3.5">
+            {trips.length === 0 && <div className="px-6 py-8 text-center text-slate-400 text-sm">{t('noTrips')}</div>}
+            {trips.map(tr => (
+              <div key={tr.id} className="flex items-center justify-between px-6 py-3.5">
                 <div>
-                  <div className="text-sm font-medium text-slate-800">{t.clientName ?? '—'}</div>
-                  <div className="text-xs text-slate-400">{t.startTime ? formatDate(t.startTime.toDate ? t.startTime.toDate() : t.startTime) : '—'} · {t.distanceKm ?? '—'} km</div>
+                  <div className="text-sm font-medium text-slate-800">{tr.clientName ?? '—'}</div>
+                  <div className="text-xs text-slate-400">{tr.startTime ? formatDate(tr.startTime.toDate ? tr.startTime.toDate() : tr.startTime) : '—'} · {tr.distanceKm ?? '—'} km</div>
                 </div>
-                <StatusBadge status={t.status} />
+                <StatusBadge status={tr.status} />
               </div>
             ))}
           </div>
@@ -91,11 +91,11 @@ export default function DashboardPage() {
 
         <div className="bg-white rounded-xl border border-slate-200">
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-            <h2 className="font-semibold text-slate-900">Laatste facturen</h2>
-            <Link href="/dashboard/facturen" className="text-sm text-blue-600 hover:underline">Alles bekijken</Link>
+            <h2 className="font-semibold text-slate-900">{t('recentInvoices')}</h2>
+            <Link href="/dashboard/facturen" className="text-sm text-blue-600 hover:underline">{t('viewAll')}</Link>
           </div>
           <div className="divide-y divide-slate-100">
-            {invoices.length === 0 && <div className="px-6 py-8 text-center text-slate-400 text-sm">Nog geen facturen</div>}
+            {invoices.length === 0 && <div className="px-6 py-8 text-center text-slate-400 text-sm">{t('noInvoices')}</div>}
             {invoices.map(inv => (
               <div key={inv.id} className="flex items-center justify-between px-6 py-3.5">
                 <div>

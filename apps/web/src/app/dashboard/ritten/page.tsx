@@ -4,17 +4,19 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Plus, Route } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
+import { useLang } from '@/contexts/LanguageContext'
 import { getTrips } from '@/lib/firestore'
 import { formatDate, formatDuration, formatCurrency } from '@/lib/format'
 
-const sc: Record<string, { label: string; cls: string }> = {
-  in_progress: { label: 'Onderweg', cls: 'bg-yellow-100 text-yellow-700' },
-  completed: { label: 'Voltooid', cls: 'bg-green-100 text-green-700' },
-  invoiced: { label: 'Gefactureerd', cls: 'bg-blue-100 text-blue-700' },
+const statusCls: Record<string, string> = {
+  in_progress: 'bg-yellow-100 text-yellow-700',
+  completed: 'bg-green-100 text-green-700',
+  invoiced: 'bg-blue-100 text-blue-700',
 }
 
 export default function RittenPage() {
   const { profile } = useAuth()
+  const { t } = useLang()
   const [ritten, setRitten] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -23,25 +25,28 @@ export default function RittenPage() {
     getTrips(profile.companyId, 100).then(d => { setRitten(d); setLoading(false) })
   }, [profile?.companyId])
 
+  const headers = [t('date'), t('client'), t('driver'), t('distance'), t('duration'), t('cost'), t('status'), '']
+  const rightAlign = new Set([t('distance'), t('duration'), t('cost')])
+
   return (
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
-        <div><h1 className="text-2xl font-bold text-slate-900">Ritten</h1><p className="text-slate-500 mt-1">{ritten.length} ritten</p></div>
-        <Link href="/dashboard/ritten/nieuw" className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg transition-colors text-sm"><Plus className="w-4 h-4" />Rit toevoegen</Link>
+        <div><h1 className="text-2xl font-bold text-slate-900">{t('tripsTitle')}</h1><p className="text-slate-500 mt-1">{ritten.length} {t('trips').toLowerCase()}</p></div>
+        <Link href="/dashboard/ritten/nieuw" className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg transition-colors text-sm"><Plus className="w-4 h-4" />{t('newTrip')}</Link>
       </div>
 
-      {loading ? <div className="text-slate-400 text-sm">Laden...</div> : !ritten.length ? (
+      {loading ? <div className="text-slate-400 text-sm">{t('loading')}</div> : !ritten.length ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
           <Route className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <h3 className="font-semibold text-slate-700">Nog geen ritten</h3>
+          <h3 className="font-semibold text-slate-700">{t('noTripsYet')}</h3>
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
-                {['Datum','Klant','Chauffeur','Afstand','Duur','Bedrag','Status',''].map(h => (
-                  <th key={h} className={`px-6 py-3 font-medium text-slate-600 ${['Afstand','Duur','Bedrag'].includes(h) ? 'text-right' : h === 'Status' ? 'text-center' : 'text-left'}`}>{h}</th>
+                {headers.map(h => (
+                  <th key={h} className={`px-6 py-3 font-medium text-slate-600 ${rightAlign.has(h) ? 'text-right' : h === t('status') ? 'text-center' : 'text-left'}`}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -52,7 +57,8 @@ export default function RittenPage() {
                 const mins = r.durationMinutes ?? 0
                 const sub = tar ? km * tar.pricePerKm + (mins / 60) * tar.hourlyRate + (r.loadingStops ?? 0) * tar.loadingSurcharge + (r.unloadingStops ?? 0) * tar.unloadingSurcharge + (r.fuelSurcharge ? tar.fuelSurcharge : 0) : 0
                 const total = sub * (1 + ((tar?.vatRate ?? 21) / 100))
-                const badge = sc[r.status] ?? { label: r.status, cls: 'bg-slate-100 text-slate-600' }
+                const cls = statusCls[r.status] ?? 'bg-slate-100 text-slate-600'
+                const statusLabel = r.status === 'in_progress' ? t('inProgress') : r.status === 'completed' ? t('completed') : r.status === 'invoiced' ? t('invoiced') : r.status
                 const date = r.startTime?.toDate ? r.startTime.toDate() : r.startTime ? new Date(r.startTime) : null
                 return (
                   <tr key={r.id} className="hover:bg-slate-50">
@@ -62,8 +68,8 @@ export default function RittenPage() {
                     <td className="px-6 py-3.5 text-right">{km > 0 ? `${km} km` : '—'}</td>
                     <td className="px-6 py-3.5 text-right">{mins > 0 ? formatDuration(mins) : '—'}</td>
                     <td className="px-6 py-3.5 text-right font-medium">{sub > 0 ? formatCurrency(total) : '—'}</td>
-                    <td className="px-6 py-3.5 text-center"><span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${badge.cls}`}>{badge.label}</span></td>
-                    <td className="px-6 py-3.5 text-right"><Link href={`/dashboard/ritten/${r.id}`} className="text-blue-600 hover:underline">Bewerken</Link></td>
+                    <td className="px-6 py-3.5 text-center"><span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${cls}`}>{statusLabel}</span></td>
+                    <td className="px-6 py-3.5 text-right"><Link href={`/dashboard/ritten/${r.id}`} className="text-blue-600 hover:underline">{t('open')}</Link></td>
                   </tr>
                 )
               })}

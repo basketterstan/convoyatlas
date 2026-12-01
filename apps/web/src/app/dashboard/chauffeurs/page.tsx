@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { useLang } from '@/contexts/LanguageContext'
 import { getDrivers } from '@/lib/firestore'
 import { InviteerChauffeur } from '@/components/ui/InviteerChauffeur'
 import { UserCircle } from 'lucide-react'
 
 export default function ChauffeursPage() {
   const { profile } = useAuth()
+  const { t } = useLang()
   const [chauffeurs, setChauffeurs] = useState<any[]>([])
 
   async function load() {
@@ -21,8 +23,8 @@ export default function ChauffeursPage() {
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Chauffeurs</h1>
-          <p className="text-slate-500 mt-1">{chauffeurs.length} gebruikers</p>
+          <h1 className="text-2xl font-bold text-slate-900">{t('driversTitle')}</h1>
+          <p className="text-slate-500 mt-1">{chauffeurs.length} {t('drivers').toLowerCase()}</p>
         </div>
         <InviteerChauffeur onAdded={load} />
       </div>
@@ -35,11 +37,11 @@ export default function ChauffeursPage() {
                 <UserCircle className="w-6 h-6 text-slate-500" />
               </div>
               <div>
-                <div className="font-semibold text-slate-900">{c.fullName || '(geen naam)'}</div>
+                <div className="font-semibold text-slate-900">{c.fullName || `(${t('driverName').toLowerCase()})`}</div>
                 <div className="text-xs text-slate-400 mt-0.5">{c.email}</div>
                 <div className="flex items-center gap-2 mt-0.5">
                   <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${c.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-600'}`}>
-                    {c.role === 'admin' ? 'Beheerder' : 'Chauffeur'}
+                    {c.role === 'admin' ? 'Admin' : t('driver')}
                   </span>
                 </div>
               </div>
