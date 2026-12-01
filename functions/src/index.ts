@@ -1,4 +1,4 @@
-import { onDocumentCreated } from 'firebase-functions/v2/firestore'
+import { onDocumentCreated, FirestoreEvent, QueryDocumentSnapshot } from 'firebase-functions/v2/firestore'
 import { defineSecret } from 'firebase-functions/params'
 import { initializeApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
@@ -14,7 +14,7 @@ export const sendDriverInvite = onDocumentCreated(
     secrets: [resendApiKey],
     region: 'europe-west1',
   },
-  async (event) => {
+  async (event: FirestoreEvent<QueryDocumentSnapshot | undefined, { email: string }>) => {
     const email = event.params.email
     const data = event.data?.data()
     if (!data?.companyId) return
