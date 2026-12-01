@@ -59,7 +59,7 @@ function RegisterForm() {
         try {
           const { user } = await signInWithEmailAndPassword(auth, form.email, form.password)
           const existing = await getProfile(user.uid)
-          if (existing?.companyId) router.replace('/dashboard')
+          if ((existing as any)?.companyId) router.replace('/dashboard')
           else await completeSetup(user.uid)
         } catch {
           setError(t('emailInUse'))

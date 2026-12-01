@@ -29,7 +29,7 @@ export function FactuurDetailClient() {
     const [inv, its] = await Promise.all([getInvoice(profile.companyId, id), getInvoiceItems(profile.companyId, id)])
     setFactuur(inv)
     setItems(its)
-    if (inv?.clientId) setClient(await getClient(profile.companyId, inv.clientId))
+    if ((inv as any)?.clientId) setClient(await getClient(profile.companyId, (inv as any).clientId))
   }
 
   useEffect(() => { load() }, [profile?.companyId, id])
