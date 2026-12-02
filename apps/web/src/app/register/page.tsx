@@ -108,7 +108,7 @@ function RegisterForm() {
         {isInvite && inviteValid === false ? (
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
             <p className="text-red-600 text-sm mb-4">{error}</p>
-            <Link href="/register" className="text-blue-600 hover:underline text-sm">{t('registerHere')}</Link>
+            <Link href="/login" className="text-blue-600 hover:underline text-sm font-medium">{t('loginLink')}</Link>
           </div>
         ) : (
           <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
