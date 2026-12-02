@@ -8,19 +8,26 @@ import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'fire
 import { auth } from '@/lib/firebase'
 import { createCompany, setProfile, getProfile, getInvitation, deleteInvitation } from '@/lib/firestore'
 import { useLang } from '@/contexts/LanguageContext'
+import { useAuth } from '@/contexts/AuthContext'
 
 function RegisterForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { t, lang } = useLang()
+  const { user, profile, loading } = useAuth()
 
   const inviteEmail = searchParams.get('invite') ?? ''
   const isInvite = !!inviteEmail
 
   const [form, setForm] = useState({ fullName: '', email: inviteEmail, password: '', companyName: '' })
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [inviteValid, setInviteValid] = useState<boolean | null>(null)
+
+  // Only redirect if the user is logged in AND has a profile
+  useEffect(() => {
+    if (!loading && user && profile) router.replace('/dashboard')
+  }, [user, profile, loading, router])
 
   useEffect(() => {
     if (!inviteEmail) return
@@ -49,7 +56,7 @@ function RegisterForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    setLoading(true)
+    setSubmitting(true)
     setError('')
     try {
       const { user } = await createUserWithEmailAndPassword(auth, form.email, form.password)
@@ -68,7 +75,7 @@ function RegisterForm() {
         setError(err.message ?? t('registrationFailed'))
       }
     }
-    setLoading(false)
+    setSubmitting(false)
   }
 
   const fields = isInvite
@@ -83,6 +90,8 @@ function RegisterForm() {
         { label: t('email'), key: 'email', type: 'email', placeholder: 'you@company.com' },
         { label: t('passwordMin'), key: 'password', type: 'password', placeholder: '••••••••' },
       ]
+
+  if (loading) return null
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -129,10 +138,10 @@ function RegisterForm() {
               {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>}
               <button
                 type="submit"
-                disabled={loading || (isInvite && inviteValid === false)}
+                disabled={submitting || (isInvite && inviteValid === false)}
                 className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 rounded-lg transition-colors"
               >
-                {loading ? t('registering') : t('registerBtn')}
+                {submitting ? t('registering') : t('registerBtn')}
               </button>
             </form>
             <p className="text-center text-sm text-slate-500 mt-6">
