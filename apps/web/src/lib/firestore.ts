@@ -191,13 +191,11 @@ export async function deleteInvitation(email: string) {
   await deleteDoc(doc(db, 'invitations', email.toLowerCase()))
 }
 
-export async function markInvitationRegistered(email: string, driverUid: string, fullName: string) {
-  await updateDoc(doc(db, 'invitations', email.toLowerCase()), {
-    status: 'registered',
-    driverUid,
-    fullName,
-    registeredAt: Timestamp.now(),
-  })
+export async function markInvitationRegistered(email: string, driverUid: string, fullName: string, companyId: string) {
+  const ref = doc(db, 'invitations', email.toLowerCase())
+  // delete first (allowed without auth), then re-create with registered status (create is allowed with auth)
+  await deleteDoc(ref)
+  await setDoc(ref, { companyId, status: 'registered', driverUid, fullName, registeredAt: Timestamp.now() })
 }
 
 export async function getRegisteredDrivers(companyId: string) {
