@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { getRegisteredDrivers, getPendingInvitations, deleteInvitation } from '@/lib/firestore'
+import { getRegisteredDrivers, getPendingInvitations, deleteInvitation, getProfileByEmail, markInvitationRegistered } from '@/lib/firestore'
 import { InviteerChauffeur } from '@/components/ui/InviteerChauffeur'
 import { UserCircle, Mail, X, ChevronRight, Copy, Check } from 'lucide-react'
 
@@ -44,8 +44,27 @@ export default function ChauffeursPage() {
       getRegisteredDrivers(profile.companyId),
       getPendingInvitations(profile.companyId),
     ])
-    setChauffeurs(drivers)
-    setInvites(pending)
+    // Auto-repair: for each pending invitation, check if the driver already has
+    // a profile (i.e. registered but markInvitationRegistered never ran).
+    const repairs = pending.filter(inv => !drivers.find(d => d.email === inv.email))
+    for (const inv of repairs) {
+      const userProfile = await getProfileByEmail(inv.email).catch(() => null)
+      if (userProfile && (userProfile as any).companyId === profile.companyId) {
+        await markInvitationRegistered(inv.email, (userProfile as any).id, (userProfile as any).fullName ?? '', profile.companyId).catch(() => {})
+      }
+    }
+    // Reload after repairs so registered drivers appear correctly
+    if (repairs.length > 0) {
+      const [fixedDrivers, fixedPending] = await Promise.all([
+        getRegisteredDrivers(profile.companyId),
+        getPendingInvitations(profile.companyId),
+      ])
+      setChauffeurs(fixedDrivers)
+      setInvites(fixedPending)
+    } else {
+      setChauffeurs(drivers)
+      setInvites(pending)
+    }
   }
 
   useEffect(() => { load() }, [profile?.companyId])
