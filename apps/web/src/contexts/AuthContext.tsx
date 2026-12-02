@@ -3,13 +3,13 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { onAuthStateChanged, type User } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
-import { getProfile } from '@/lib/firestore'
+import { getProfile, getInvitation, markInvitationRegistered } from '@/lib/firestore'
 
 interface Profile {
   id: string
   companyId: string
   fullName: string
-  role: 'admin' | 'driver'
+  role: 'admin' | 'driver' | 'planner'
   [key: string]: any
 }
 
@@ -53,6 +53,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const p = prof as Profile
             setProfile(p)
             saveProfileCache(u.uid, p)
+            if ((p.role === 'driver' || p.role === 'planner') && u.email) {
+              getInvitation(u.email.toLowerCase()).then(inv => {
+                if (inv?.status === 'pending') {
+                  markInvitationRegistered(u.email!.toLowerCase(), u.uid, p.fullName, p.companyId, p.role as 'driver' | 'planner').catch(() => {})
+                }
+              }).catch(() => {})
+            }
           } else {
             // Profile doesn't exist in Firestore — check localStorage
             const cached = loadProfileCache(u.uid)

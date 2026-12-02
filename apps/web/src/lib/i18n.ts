@@ -142,13 +142,15 @@ export const translations = {
 
     // Drivers page
     driversTitle: 'Drivers',
-    inviteDriver: 'Invite driver',
+    inviteDriver: 'Invite driver or planner',
     noDriversYet: 'No drivers yet',
-    driverEmail: 'Driver email address',
+    driverEmail: 'Email address',
     driverName: 'Driver name',
     invite: 'Invite',
     inviting: 'Inviting...',
-    inviteSuccess: 'Driver added successfully.',
+    inviteSuccess: 'Invitation created.',
+    role: 'Role',
+    planner: 'Planner',
 
     // Settings
     settingsTitle: 'Settings',
@@ -414,13 +416,15 @@ export const translations = {
 
     // Drivers page
     driversTitle: 'Chauffeurs',
-    inviteDriver: 'Chauffeur uitnodigen',
+    inviteDriver: 'Chauffeur of planner uitnodigen',
     noDriversYet: 'Nog geen chauffeurs',
-    driverEmail: 'E-mailadres chauffeur',
+    driverEmail: 'E-mailadres',
     driverName: 'Naam chauffeur',
     invite: 'Uitnodigen',
     inviting: 'Bezig...',
-    inviteSuccess: 'Chauffeur succesvol toegevoegd.',
+    inviteSuccess: 'Uitnodiging aangemaakt.',
+    role: 'Rol',
+    planner: 'Planner',
 
     // Settings
     settingsTitle: 'Instellingen',
@@ -686,13 +690,15 @@ export const translations = {
 
     // Drivers page
     driversTitle: 'Chauffeurs',
-    inviteDriver: 'Inviter un chauffeur',
+    inviteDriver: 'Inviter un chauffeur ou planificateur',
     noDriversYet: 'Pas encore de chauffeurs',
-    driverEmail: 'E-mail du chauffeur',
+    driverEmail: 'Adresse e-mail',
     driverName: 'Nom du chauffeur',
     invite: 'Inviter',
     inviting: 'Envoi...',
-    inviteSuccess: 'Chauffeur ajouté avec succès.',
+    inviteSuccess: 'Invitation créée.',
+    role: 'Rôle',
+    planner: 'Planificateur',
 
     // Settings
     settingsTitle: 'Paramètres',

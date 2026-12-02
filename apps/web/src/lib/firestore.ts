@@ -226,9 +226,10 @@ export async function getDrivers(companyId: string) {
 
 // ─── Invitations ─────────────────────────────────────────────────────────────
 
-export async function createInvitation(email: string, companyId: string) {
+export async function createInvitation(email: string, companyId: string, role: 'driver' | 'planner' = 'driver') {
   await setDoc(doc(db, 'invitations', email.toLowerCase()), {
     companyId,
+    role,
     createdAt: Timestamp.now(),
     status: 'pending',
   })
@@ -248,11 +249,11 @@ export async function deleteInvitation(email: string) {
   await deleteDoc(doc(db, 'invitations', email.toLowerCase()))
 }
 
-export async function markInvitationRegistered(email: string, driverUid: string, fullName: string, companyId: string) {
+export async function markInvitationRegistered(email: string, driverUid: string, fullName: string, companyId: string, role: 'driver' | 'planner' = 'driver') {
   const ref = doc(db, 'invitations', email.toLowerCase())
   // delete first (allowed without auth), then re-create with registered status (create is allowed with auth)
   await deleteDoc(ref)
-  await setDoc(ref, { companyId, status: 'registered', driverUid, fullName, registeredAt: Timestamp.now() })
+  await setDoc(ref, { companyId, role, status: 'registered', driverUid, fullName, registeredAt: Timestamp.now() })
 }
 
 export async function getRegisteredDrivers(companyId: string) {
@@ -263,7 +264,7 @@ export async function getRegisteredDrivers(companyId: string) {
     id: d.data().driverUid as string,
     email: d.id,
     fullName: d.data().fullName as string,
-    role: 'driver' as const,
+    role: (d.data().role ?? 'driver') as 'driver' | 'planner',
   }))
 }
 
@@ -273,7 +274,7 @@ export async function getRegisteredDriverByUid(driverUid: string) {
   )
   if (snap.empty) return null
   const d = snap.docs[0]
-  return { id: driverUid, email: d.id, fullName: d.data().fullName as string, role: 'driver' as const }
+  return { id: driverUid, email: d.id, fullName: d.data().fullName as string, role: (d.data().role ?? 'driver') as 'driver' | 'planner' }
 }
 
 export async function getTripsByDateRange(companyId: string, from: Date, to: Date) {

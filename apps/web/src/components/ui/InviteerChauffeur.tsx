@@ -11,6 +11,7 @@ export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
   const { t, lang } = useLang()
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
+  const [role, setRole] = useState<'driver' | 'planner'>('driver')
   const [loading, setLoading] = useState(false)
   const [invited, setInvited] = useState(false)
   const [invitedEmail, setInvitedEmail] = useState('')
@@ -20,7 +21,7 @@ export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
     if (!profile?.companyId) return
     setLoading(true)
     try {
-      await createInvitation(email.trim().toLowerCase(), profile.companyId)
+      await createInvitation(email.trim().toLowerCase(), profile.companyId, role)
       setInvitedEmail(email.trim().toLowerCase())
       setInvited(true)
       onAdded?.()
@@ -33,12 +34,14 @@ export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
   function handleClose() {
     setOpen(false)
     setEmail('')
+    setRole('driver')
     setInvited(false)
     setInvitedEmail('')
   }
 
   function handleInviteAnother() {
     setEmail('')
+    setRole('driver')
     setInvited(false)
     setInvitedEmail('')
   }
@@ -76,10 +79,27 @@ export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
                     className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('role')}</label>
+                  <div className="flex gap-2">
+                    {(['driver', 'planner'] as const).map(r => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setRole(r)}
+                        className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors ${role === r ? 'bg-blue-600 text-white border-blue-600' : 'border-slate-300 text-slate-600 hover:bg-slate-50'}`}
+                      >
+                        {r === 'driver' ? t('driver') : t('planner')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <p className="text-xs text-slate-500">
                   {lang === 'nl'
-                    ? 'De chauffeur ontvangt automatisch een e-mail met een persoonlijke registratielink.'
-                    : 'The driver will automatically receive an email with a personal registration link.'}
+                    ? 'Kopieer de registratielink van de kaart en stuur die naar de persoon.'
+                    : lang === 'fr'
+                    ? 'Copiez le lien d\'inscription depuis la carte et envoyez-le à la personne.'
+                    : 'Copy the registration link from the card and send it to the person.'}
                 </p>
                 <button
                   type="submit"
