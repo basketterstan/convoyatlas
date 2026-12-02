@@ -3,9 +3,17 @@
 import { useEffect, useRef } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
+import { updateDriverLocation, clearDriverLocation } from '@/lib/firestore'
 
 interface MapTrackerProps {
   stopAddress: string | null
+  // tracking props — provided when trip is active
+  companyId?: string
+  driverId?: string
+  driverName?: string
+  tripId?: string
+  clientName?: string
+  vehicleName?: string
 }
 
 function makeDriverEl(): HTMLElement {
@@ -32,14 +40,24 @@ function makeStopEl(): HTMLElement {
   return outer
 }
 
-export function MapTracker({ stopAddress }: MapTrackerProps) {
+export function MapTracker({
+  stopAddress,
+  companyId,
+  driverId,
+  driverName,
+  tripId,
+  clientName,
+  vehicleName,
+}: MapTrackerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const driverMarkerRef = useRef<mapboxgl.Marker | null>(null)
   const stopMarkerRef = useRef<mapboxgl.Marker | null>(null)
   const watchIdRef = useRef<number | null>(null)
+  const saveIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const mapReadyRef = useRef(false)
   const pendingRouteRef = useRef<string | null>(null)
+  const lastPosRef = useRef<{ lat: number; lng: number } | null>(null)
 
   // Init map once
   useEffect(() => {
@@ -54,7 +72,6 @@ export function MapTracker({ stopAddress }: MapTrackerProps) {
       attributionControl: false,
     })
     mapRef.current = map
-
     driverMarkerRef.current = new mapboxgl.Marker({ element: makeDriverEl() })
 
     map.on('load', () => {
@@ -69,32 +86,67 @@ export function MapTracker({ stopAddress }: MapTrackerProps) {
       map.remove()
       mapRef.current = null
       mapReadyRef.current = false
-      if (watchIdRef.current != null) navigator.geolocation.clearWatch(watchIdRef.current)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // GPS watch — moves marker, no API call
+  // GPS watch + Firestore save
   useEffect(() => {
     if (typeof navigator === 'undefined') return
 
+    function savePosition(lat: number, lng: number) {
+      lastPosRef.current = { lat, lng }
+      if (companyId && driverId && driverName) {
+        updateDriverLocation(companyId, driverId, {
+          driverId,
+          driverName,
+          lat,
+          lng,
+          tripId,
+          clientName,
+          vehicleName,
+        }).catch(() => {})
+      }
+    }
+
     function onPosition(pos: GeolocationPosition) {
-      const { longitude, latitude } = pos.coords
-      const lngLat: [number, number] = [longitude, latitude]
+      const { longitude: lng, latitude: lat } = pos.coords
+      const lngLat: [number, number] = [lng, lat]
       const map = mapRef.current
       if (!map) return
       driverMarkerRef.current?.setLngLat(lngLat).addTo(map)
     }
 
+    // Watch position for smooth marker movement
     watchIdRef.current = navigator.geolocation.watchPosition(onPosition, undefined, {
       enableHighAccuracy: true,
-      maximumAge: 60_000,
+      maximumAge: 30_000,
     })
+
+    // Save to Firestore every 60 seconds
+    saveIntervalRef.current = setInterval(() => {
+      navigator.geolocation.getCurrentPosition(
+        pos => savePosition(pos.coords.latitude, pos.coords.longitude),
+        undefined,
+        { enableHighAccuracy: true, maximumAge: 60_000 }
+      )
+    }, 60_000)
+
+    // Save immediately on mount
+    navigator.geolocation.getCurrentPosition(
+      pos => savePosition(pos.coords.latitude, pos.coords.longitude),
+      undefined,
+      { enableHighAccuracy: true, timeout: 10_000 }
+    )
 
     return () => {
       if (watchIdRef.current != null) navigator.geolocation.clearWatch(watchIdRef.current)
+      if (saveIntervalRef.current != null) clearInterval(saveIntervalRef.current)
+      // Clear tracking when trip screen is left
+      if (companyId && driverId) clearDriverLocation(companyId, driverId).catch(() => {})
     }
-  }, [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [companyId, driverId, driverName, tripId])
 
   // Geocode + route when active stop changes
   useEffect(() => {
@@ -112,7 +164,6 @@ export function MapTracker({ stopAddress }: MapTrackerProps) {
     const map = mapRef.current
     if (!map) return
 
-    // Geocode stop address
     const geoRes = await fetch(
       `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(address)}.json?access_token=${token}&limit=1&country=BE,NL,FR,DE,LU`
     ).catch(() => null)
@@ -121,13 +172,11 @@ export function MapTracker({ stopAddress }: MapTrackerProps) {
     if (!geoData.features?.length) return
     const [stopLng, stopLat] = geoData.features[0].center as [number, number]
 
-    // Place stop marker
     stopMarkerRef.current?.remove()
     stopMarkerRef.current = new mapboxgl.Marker({ element: makeStopEl() })
       .setLngLat([stopLng, stopLat])
       .addTo(map)
 
-    // Get driver position, then fetch route (1 Directions call per stop)
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { longitude, latitude } = pos.coords
@@ -141,8 +190,6 @@ export function MapTracker({ stopAddress }: MapTrackerProps) {
         if (!dirData.routes?.length) return
 
         const geometry = dirData.routes[0].geometry
-
-        // Remove old route
         if (map.getLayer('convoy-route')) map.removeLayer('convoy-route')
         if (map.getSource('convoy-route')) map.removeSource('convoy-route')
 
@@ -158,24 +205,16 @@ export function MapTracker({ stopAddress }: MapTrackerProps) {
           layout: { 'line-join': 'round', 'line-cap': 'round' },
         })
 
-        // Fit both markers
         const bounds = new mapboxgl.LngLatBounds()
         ;(geometry.coordinates as [number, number][]).forEach(c => bounds.extend(c))
         map.fitBounds(bounds, { padding: 60, maxZoom: 16 })
       },
-      () => {
-        // No GPS: just center on stop
-        map.flyTo({ center: [stopLng, stopLat], zoom: 13 })
-      },
+      () => map.flyTo({ center: [stopLng, stopLat], zoom: 13 }),
       { enableHighAccuracy: true, timeout: 5000 }
     )
   }
 
   return (
-    <div
-      ref={containerRef}
-      className="w-full rounded-2xl overflow-hidden"
-      style={{ height: 220 }}
-    />
+    <div ref={containerRef} className="w-full rounded-2xl overflow-hidden" style={{ height: 220 }} />
   )
 }

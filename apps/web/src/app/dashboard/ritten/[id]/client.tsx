@@ -291,7 +291,7 @@ function DoneModal({ stop, companyId, tripId, onConfirm, onCancel }: DoneModalPr
 
 // ─── Driver trip view ─────────────────────────────────────────────────────────
 
-function DriverTripView({ rit, companyId }: { rit: any; companyId: string }) {
+function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: string; profile: any }) {
   const { lang } = useLang()
   const router = useRouter()
   const [stops, setStops] = useState<Stop[]>(rit.stops ?? [])
@@ -417,7 +417,15 @@ function DriverTripView({ rit, companyId }: { rit: any; companyId: string }) {
 
         {/* Live map */}
         {tripStatus === 'in_progress' && activeStop && (
-          <MapTracker stopAddress={activeStop.address} />
+          <MapTracker
+            stopAddress={activeStop.address}
+            companyId={companyId}
+            driverId={profile?.id}
+            driverName={profile?.fullName}
+            tripId={rit.id}
+            clientName={rit.clientName}
+            vehicleName={rit.vehicleName}
+          />
         )}
 
         {/* Stops */}
@@ -594,7 +602,7 @@ export function RitDetailClient() {
   if (!rit) return <div className="p-8 text-slate-400">{t('loading')}</div>
 
   if (profile?.role === 'driver') {
-    return <DriverTripView rit={rit} companyId={profile.companyId} />
+    return <DriverTripView rit={rit} companyId={profile.companyId} profile={profile} />
   }
 
   return (

@@ -274,6 +274,7 @@ export const translations = {
     myStops: 'My stops',
     tripDetails: 'Trip details',
 
+    liveTracking: 'Live tracking',
     // Planning board
     planningBoard: 'Planning',
     planningTitle: 'Planning board',
@@ -571,6 +572,7 @@ export const translations = {
     myStops: 'Mijn stops',
     tripDetails: 'Ritdetails',
 
+    liveTracking: 'Live tracking',
     // Planning board
     planningBoard: 'Planning',
     planningTitle: 'Planbord',
@@ -865,6 +867,7 @@ export const translations = {
     myStops: 'Mes arrêts',
     tripDetails: 'Détails du trajet',
 
+    liveTracking: 'Suivi en direct',
     // Planning board
     planningBoard: 'Planning',
     planningTitle: 'Tableau de planning',
