@@ -6,7 +6,10 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { getInvoice, getInvoiceItems, getClient, getCompany, updateInvoice } from '@/lib/firestore'
 import { formatDate, formatCurrency } from '@/lib/format'
-import { Download, Send, CheckCircle, Printer } from 'lucide-react'
+import { Download, Send, CheckCircle, Printer, FileText } from 'lucide-react'
+import dynamic from 'next/dynamic'
+
+const InvoicePdf = dynamic(() => import('@/components/InvoicePdf').then(m => m.InvoicePdf), { ssr: false })
 
 const statusCls: Record<string, string> = {
   draft: 'bg-slate-100 text-slate-600',
@@ -29,7 +32,7 @@ function generateOGM(invoiceNumber: string): string {
 export function FactuurDetailClient() {
   const { id } = useParams<{ id: string }>()
   const { profile } = useAuth()
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const [factuur, setFactuur] = useState<any>(null)
   const [items, setItems] = useState<any[]>([])
   const [client, setClient] = useState<any>(null)
@@ -43,10 +46,19 @@ export function FactuurDetailClient() {
       getInvoiceItems(profile.companyId, id),
       getCompany(profile.companyId),
     ])
-    setFactuur(inv)
+    let resolvedInv = inv as any
+    // Auto-mark overdue if sent and past due date
+    if (resolvedInv?.status === 'sent' && resolvedInv?.dueDate) {
+      const dd = resolvedInv.dueDate?.toDate ? resolvedInv.dueDate.toDate() : new Date(resolvedInv.dueDate)
+      if (dd < new Date()) {
+        await updateInvoice(profile.companyId, id, { status: 'overdue' })
+        resolvedInv = { ...resolvedInv, status: 'overdue' }
+      }
+    }
+    setFactuur(resolvedInv)
     setItems(its)
     setCompany(comp)
-    if ((inv as any)?.clientId) setClient(await getClient(profile.companyId, (inv as any).clientId))
+    if (resolvedInv?.clientId) setClient(await getClient(profile.companyId, resolvedInv.clientId))
   }
 
   useEffect(() => { load() }, [profile?.companyId, id])
@@ -57,6 +69,16 @@ export function FactuurDetailClient() {
     await updateInvoice(profile.companyId, id, { status })
     setFactuur((f: any) => ({ ...f, status }))
     setUpdating('')
+  }
+
+  async function downloadPdf() {
+    if (!factuur) return
+    const { pdf } = await import('@react-pdf/renderer')
+    const { InvoicePdf: PdfDoc } = await import('@/components/InvoicePdf')
+    const blob = await pdf(<PdfDoc factuur={factuur} items={items} client={client} company={company} lang={lang} />).toBlob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a'); a.href = url; a.download = `${factuur.invoiceNumber}.pdf`; a.click()
+    URL.revokeObjectURL(url)
   }
 
   function downloadHtml() {
@@ -87,9 +109,11 @@ export function FactuurDetailClient() {
         </div>
         <div className="flex gap-2">
           <button onClick={() => window.print()} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50"><Printer className="w-4 h-4" />{t('print')}</button>
+          <button onClick={downloadPdf} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50"><FileText className="w-4 h-4" />{t('downloadPdf')}</button>
           <button onClick={downloadHtml} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50"><Download className="w-4 h-4" />HTML</button>
           {factuur.status === 'draft' && <button onClick={() => updateStatus('sent')} disabled={updating === 'sent'} className="inline-flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm disabled:opacity-60"><Send className="w-4 h-4" />{updating === 'sent' ? '...' : t('markSent')}</button>}
-          {factuur.status === 'sent' && <button onClick={() => updateStatus('paid')} disabled={updating === 'paid'} className="inline-flex items-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm disabled:opacity-60"><CheckCircle className="w-4 h-4" />{updating === 'paid' ? '...' : t('markPaid')}</button>}
+          {factuur.status === 'sent' && dueDate && dueDate < new Date() && <button onClick={() => updateStatus('overdue')} disabled={updating === 'overdue'} className="inline-flex items-center gap-2 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm disabled:opacity-60">{updating === 'overdue' ? '...' : t('markOverdue')}</button>}
+          {(factuur.status === 'sent' || factuur.status === 'overdue') && <button onClick={() => updateStatus('paid')} disabled={updating === 'paid'} className="inline-flex items-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm disabled:opacity-60"><CheckCircle className="w-4 h-4" />{updating === 'paid' ? '...' : t('markPaid')}</button>}
         </div>
       </div>
 
