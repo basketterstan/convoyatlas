@@ -197,6 +197,8 @@ export const translations = {
     paymentInfo: 'Payment information',
     structuredRef: 'Structured reference',
     payBefore: 'Please pay before',
+    downloadPdf: 'Download PDF',
+    markOverdue: 'Mark overdue',
 
     // Fleet (vehicles)
     fleet: 'Fleet',
@@ -417,6 +419,8 @@ export const translations = {
     paymentInfo: 'Betalingsinformatie',
     structuredRef: 'Gestructureerde mededeling',
     payBefore: 'Gelieve te betalen voor',
+    downloadPdf: 'PDF downloaden',
+    markOverdue: 'Markeer achterstallig',
 
     // Fleet (vehicles)
     fleet: 'Vloot',

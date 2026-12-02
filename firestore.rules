@@ -1,26 +1,98 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-      allow read: if request.auth != null
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.companyId
-           == resource.data.companyId;
+
+    // ─── Helpers ───────────────────────────────────────────────────────────────
+
+    function authed() {
+      return request.auth != null;
     }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return authed() && userDoc().role == 'admin';
+    }
+
+    function isDriver() {
+      return authed() && userDoc().role == 'driver';
+    }
+
+    function belongsToCompany(companyId) {
+      return authed() && userDoc().companyId == companyId;
+    }
+
+    function isAdminOf(companyId) {
+      return authed() && userDoc().role == 'admin' && userDoc().companyId == companyId;
+    }
+
+    function isDriverOf(companyId) {
+      return authed() && userDoc().role == 'driver' && userDoc().companyId == companyId;
+    }
+
+    // ─── Users ─────────────────────────────────────────────────────────────────
+
+    match /users/{uid} {
+      // Own profile: full access
+      allow read, write: if authed() && request.auth.uid == uid;
+      // Admin can read other users in same company
+      allow read: if isAdmin() && userDoc().companyId == resource.data.companyId;
+    }
+
+    // ─── Companies ─────────────────────────────────────────────────────────────
+
     match /companies/{companyId} {
-      allow read, write: if request.auth != null
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.companyId == companyId;
-      match /{subcollection}/{docId} {
-        allow read, write: if request.auth != null
-          && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.companyId == companyId;
+      allow read: if belongsToCompany(companyId);
+      allow write: if isAdminOf(companyId);
+
+      // Trips: admins full access; drivers can read & write own trips only
+      match /trips/{tripId} {
+        allow read, write: if isAdminOf(companyId);
+        allow read: if isDriverOf(companyId) && resource.data.driverId == request.auth.uid;
+        allow create: if isDriverOf(companyId) && request.resource.data.driverId == request.auth.uid;
+        allow update: if isDriverOf(companyId) && resource.data.driverId == request.auth.uid;
+      }
+
+      // Clients: admins full; drivers read-only (needed for trip form)
+      match /clients/{clientId} {
+        allow read, write: if isAdminOf(companyId);
+        allow read: if isDriverOf(companyId);
+      }
+
+      // Tariffs: admins full; drivers read-only (needed for trip form)
+      match /tariffs/{tariffId} {
+        allow read, write: if isAdminOf(companyId);
+        allow read: if isDriverOf(companyId);
+      }
+
+      // Invoices: admin only
+      match /invoices/{invoiceId} {
+        allow read, write: if isAdminOf(companyId);
+        match /items/{itemId} {
+          allow read, write: if isAdminOf(companyId);
+        }
+      }
+
+      // Vehicles: admins full; drivers read-only
+      match /vehicles/{vehicleId} {
+        allow read, write: if isAdminOf(companyId);
+        allow read: if isDriverOf(companyId);
       }
     }
+
+    // ─── Invitations ───────────────────────────────────────────────────────────
+
     match /invitations/{email} {
-      allow create: if request.auth != null;
+      // Public read needed: unauthenticated check during registration flow
       allow read: if true;
-      allow delete: if true;
+      // Authenticated users can create (admin inviting a driver)
+      allow create: if authed();
+      // Delete allowed when authenticated (markInvitationRegistered deletes then recreates)
+      allow delete: if authed();
+      // No direct updates — always delete + recreate
+      allow update: if false;
     }
   }
 }
