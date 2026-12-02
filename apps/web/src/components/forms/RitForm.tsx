@@ -3,10 +3,12 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Timestamp } from 'firebase/firestore'
+import { Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { createTrip, updateTrip, getClients, getTariffs, getRegisteredDrivers } from '@/lib/firestore'
 
+interface ExtraCost { description: string; amount: number }
 interface Props { initial?: any }
 
 export function RitForm({ initial }: Props) {
@@ -27,6 +29,7 @@ export function RitForm({ initial }: Props) {
     fuelSurcharge: initial?.fuelSurcharge ?? false, notes: initial?.notes ?? '',
     status: initial?.status ?? 'completed',
   })
+  const [extraCosts, setExtraCosts] = useState<ExtraCost[]>(initial?.extraCosts ?? [])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -52,7 +55,8 @@ export function RitForm({ initial }: Props) {
   const km = Number(form.distanceKm) || 0
   const mins = Number(form.durationMinutes) || 0
   const tar = selectedTariff
-  const sub = tar ? km * tar.pricePerKm + (mins / 60) * tar.hourlyRate + Number(form.loadingStops) * tar.loadingSurcharge + Number(form.unloadingStops) * tar.unloadingSurcharge + (form.fuelSurcharge ? tar.fuelSurcharge : 0) : 0
+  const extraTotal = extraCosts.reduce((s, c) => s + (Number(c.amount) || 0), 0)
+  const sub = (tar ? km * tar.pricePerKm + (mins / 60) * tar.hourlyRate + Number(form.loadingStops) * tar.loadingSurcharge + Number(form.unloadingStops) * tar.unloadingSurcharge + (form.fuelSurcharge ? tar.fuelSurcharge : 0) : 0) + extraTotal
   const vatAmt = sub * ((tar?.vatRate ?? 21) / 100)
   const total = sub + vatAmt
 
@@ -74,6 +78,7 @@ export function RitForm({ initial }: Props) {
       durationMinutes: form.durationMinutes !== '' ? Number(form.durationMinutes) : null,
       loadingStops: Number(form.loadingStops), unloadingStops: Number(form.unloadingStops),
       fuelSurcharge: form.fuelSurcharge, notes: form.notes || null, status: form.status,
+      extraCosts: extraCosts.filter(c => c.description || c.amount),
     }
     try {
       if (initial?.id) await updateTrip(profile.companyId, initial.id, payload)
@@ -122,6 +127,31 @@ export function RitForm({ initial }: Props) {
         <input id="fuel" type="checkbox" checked={form.fuelSurcharge} onChange={e => update('fuelSurcharge', e.target.checked)} className="w-4 h-4 rounded border-slate-300 text-blue-600" />
         <label htmlFor="fuel" className="text-sm text-slate-700">{t('fuelSurcharge')}{tar ? ` (€${tar.fuelSurcharge})` : ''}</label>
       </div>
+      {/* Extra costs */}
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <label className="block text-sm font-medium text-slate-700">{t('extraCosts')}</label>
+          <button type="button" onClick={() => setExtraCosts(c => [...c, { description: '', amount: 0 }])} className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700">
+            <Plus className="w-3.5 h-3.5" />{t('addCost')}
+          </button>
+        </div>
+        {extraCosts.length === 0 ? (
+          <p className="text-xs text-slate-400">{t('noExtraCosts')}</p>
+        ) : (
+          <div className="space-y-2">
+            {extraCosts.map((cost, i) => (
+              <div key={i} className="flex gap-2 items-center">
+                <input type="text" placeholder={t('costDescription')} value={cost.description} onChange={e => setExtraCosts(c => c.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <input type="number" min="0" step="0.01" placeholder="0.00" value={cost.amount || ''} onChange={e => setExtraCosts(c => c.map((x, j) => j === i ? { ...x, amount: Number(e.target.value) } : x))} className="w-28 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <button type="button" onClick={() => setExtraCosts(c => c.filter((_, j) => j !== i))} className="p-2 text-slate-400 hover:text-red-500 transition-colors">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{t('notes')}</label><textarea value={form.notes} onChange={e => update('notes', e.target.value)} rows={3} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" /></div>
 
       {tar && sub > 0 && (
@@ -129,6 +159,7 @@ export function RitForm({ initial }: Props) {
           <p className="font-semibold mb-2">{t('estimate')}</p>
           {km > 0 && <div className="flex justify-between"><span>{km} km × €{tar.pricePerKm}/km</span><span>€{(km * tar.pricePerKm).toFixed(2)}</span></div>}
           {mins > 0 && <div className="flex justify-between"><span>{(mins / 60).toFixed(2)}u × €{tar.hourlyRate}/u</span><span>€{((mins / 60) * tar.hourlyRate).toFixed(2)}</span></div>}
+          {extraCosts.filter(c => c.amount > 0).map((c, i) => <div key={i} className="flex justify-between"><span>{c.description || t('extraCosts')}</span><span>€{Number(c.amount).toFixed(2)}</span></div>)}
           <div className="flex justify-between border-t border-blue-200 pt-1"><span>{t('subtotal')}</span><span>€{sub.toFixed(2)}</span></div>
           <div className="flex justify-between"><span>{t('vat')} {tar.vatRate}%</span><span>€{vatAmt.toFixed(2)}</span></div>
           <div className="flex justify-between font-bold"><span>{t('total')}</span><span>€{total.toFixed(2)}</span></div>
