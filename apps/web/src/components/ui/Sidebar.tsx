@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   Truck, LayoutDashboard, Route, Users, Settings,
-  Receipt, DollarSign, LogOut, ChevronRight, UserCircle,
+  Receipt, DollarSign, LogOut, ChevronRight, UserCircle, Layers,
 } from 'lucide-react'
 import { signOut } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
@@ -27,6 +27,7 @@ export function Sidebar() {
     { href: '/dashboard/klanten', label: t('clients'), icon: Users },
     { href: '/dashboard/tarieven', label: t('rates'), icon: DollarSign },
     { href: '/dashboard/chauffeurs', label: t('drivers'), icon: Truck },
+    { href: '/dashboard/camions', label: t('fleet'), icon: Layers },
     { href: '/dashboard/instellingen', label: t('settings'), icon: Settings },
   ]
 

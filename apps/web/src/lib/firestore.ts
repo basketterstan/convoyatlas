@@ -68,6 +68,10 @@ export async function updateClient(companyId: string, clientId: string, data: Do
   await updateDoc(doc(db, 'companies', companyId, 'clients', clientId), data)
 }
 
+export async function deleteClient(companyId: string, clientId: string) {
+  await deleteDoc(doc(db, 'companies', companyId, 'clients', clientId))
+}
+
 // ─── Tariffs ─────────────────────────────────────────────────────────────────
 
 export async function getTariffs(companyId: string) {
@@ -83,6 +87,10 @@ export async function getTariff(companyId: string, tariffId: string) {
 export async function createTariff(companyId: string, data: DocumentData) {
   const ref = await addDoc(col(companyId, 'tariffs'), { ...data, createdAt: Timestamp.now() })
   return ref.id
+}
+
+export async function deleteTariff(companyId: string, tariffId: string) {
+  await deleteDoc(doc(db, 'companies', companyId, 'tariffs', tariffId))
 }
 
 export async function updateTariff(companyId: string, tariffId: string, data: DocumentData) {
@@ -117,6 +125,10 @@ export async function createTrip(companyId: string, data: DocumentData) {
 
 export async function updateTrip(companyId: string, tripId: string, data: DocumentData) {
   await updateDoc(doc(db, 'companies', companyId, 'trips', tripId), data)
+}
+
+export async function deleteTrip(companyId: string, tripId: string) {
+  await deleteDoc(doc(db, 'companies', companyId, 'trips', tripId))
 }
 
 export async function getCompletedTripsByClient(companyId: string, clientId: string) {
@@ -224,5 +236,30 @@ export async function getAllDriverTrips(companyId: string, driverId: string) {
     query(col(companyId, 'trips'), where('driverId', '==', driverId), orderBy('startTime', 'desc'))
   )
   return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+// ─── Fleet (Vehicles) ─────────────────────────────────────────────────────────
+
+export async function getVehicles(companyId: string) {
+  const snap = await getDocs(query(col(companyId, 'vehicles'), orderBy('name')))
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+export async function getVehicle(companyId: string, vehicleId: string) {
+  const snap = await getDoc(doc(db, 'companies', companyId, 'vehicles', vehicleId))
+  return snap.exists() ? { id: snap.id, ...snap.data() } : null
+}
+
+export async function createVehicle(companyId: string, data: DocumentData) {
+  const ref = await addDoc(col(companyId, 'vehicles'), { ...data, createdAt: Timestamp.now() })
+  return ref.id
+}
+
+export async function updateVehicle(companyId: string, vehicleId: string, data: DocumentData) {
+  await updateDoc(doc(db, 'companies', companyId, 'vehicles', vehicleId), data)
+}
+
+export async function deleteVehicle(companyId: string, vehicleId: string) {
+  await deleteDoc(doc(db, 'companies', companyId, 'vehicles', vehicleId))
 }
 
