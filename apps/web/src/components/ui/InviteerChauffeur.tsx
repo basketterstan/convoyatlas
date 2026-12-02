@@ -78,8 +78,10 @@ export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
                 </div>
                 <p className="text-xs text-slate-500">
                   {lang === 'nl'
-                    ? 'De chauffeur ontvangt automatisch een e-mail met een persoonlijke registratielink.'
-                    : 'The driver will automatically receive an email with a personal registration link.'}
+                    ? 'Na het toevoegen verschijnt een kopieerbare registratielink op de chauffeurskaart.'
+                    : lang === 'fr'
+                    ? 'Après ajout, un lien de registration copiable apparaîtra sur la carte du chauffeur.'
+                    : 'After adding, a copyable registration link will appear on the driver card.'}
                 </p>
                 <button
                   type="submit"
@@ -96,12 +98,14 @@ export function InviteerChauffeur({ onAdded }: { onAdded?: () => void }) {
                     <Mail className="w-7 h-7 text-green-600" />
                   </div>
                   <h3 className="font-semibold text-slate-900 mb-1">
-                    {lang === 'nl' ? 'Uitnodiging verstuurd!' : 'Invitation sent!'}
+                    {lang === 'nl' ? 'Chauffeur toegevoegd!' : lang === 'fr' ? 'Chauffeur ajouté !' : 'Driver added!'}
                   </h3>
                   <p className="text-sm text-slate-500">
                     {lang === 'nl'
-                      ? 'Een uitnodigingsmail is verstuurd naar'
-                      : 'An invitation email has been sent to'}
+                      ? 'Kopieer de registratielink op de kaart en stuur die naar'
+                      : lang === 'fr'
+                      ? 'Copiez le lien de registration sur la carte et envoyez-le à'
+                      : 'Copy the registration link from the card and send it to'}
                   </p>
                   <p className="text-sm font-medium text-slate-800 mt-0.5">{invitedEmail}</p>
                 </div>

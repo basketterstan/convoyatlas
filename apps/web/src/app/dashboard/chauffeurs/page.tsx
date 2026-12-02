@@ -6,7 +6,31 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { getRegisteredDrivers, getPendingInvitations, deleteInvitation } from '@/lib/firestore'
 import { InviteerChauffeur } from '@/components/ui/InviteerChauffeur'
-import { UserCircle, Mail, X, ChevronRight } from 'lucide-react'
+import { UserCircle, Mail, X, ChevronRight, Copy, Check } from 'lucide-react'
+
+function CopyLinkButton({ email, lang }: { email: string; lang: string }) {
+  const [copied, setCopied] = useState(false)
+  const link = `${typeof window !== 'undefined' ? window.location.origin : 'https://convoyatlas.com'}/register?invite=${encodeURIComponent(email)}`
+
+  async function handleCopy() {
+    await navigator.clipboard.writeText(link)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <button
+      onClick={handleCopy}
+      className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 mt-2 transition-colors"
+      title={link}
+    >
+      {copied ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
+      {copied
+        ? (lang === 'nl' ? 'Gekopieerd!' : lang === 'fr' ? 'Copié !' : 'Copied!')
+        : (lang === 'nl' ? 'Kopieer registratielink' : lang === 'fr' ? 'Copier le lien' : 'Copy registration link')}
+    </button>
+  )
+}
 
 export default function ChauffeursPage() {
   const { profile } = useAuth()
@@ -68,23 +92,24 @@ export default function ChauffeursPage() {
 
         {invites.map(inv => (
           <div key={inv.email} className="bg-white rounded-xl border border-dashed border-amber-300 p-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-amber-50 rounded-full flex items-center justify-center">
+            <div className="flex items-start justify-between">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 bg-amber-50 rounded-full flex items-center justify-center flex-shrink-0">
                   <Mail className="w-5 h-5 text-amber-500" />
                 </div>
                 <div>
                   <div className="font-semibold text-slate-900 text-sm">{inv.email}</div>
                   <div className="flex items-center gap-1.5 mt-1">
                     <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
-                      {lang === 'nl' ? 'Uitgenodigd' : 'Invited'}
+                      {lang === 'nl' ? 'Uitgenodigd' : lang === 'fr' ? 'Invité' : 'Invited'}
                     </span>
                   </div>
+                  <CopyLinkButton email={inv.email} lang={lang} />
                 </div>
               </div>
               <button
                 onClick={() => cancelInvite(inv.email)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors flex-shrink-0"
                 title={lang === 'nl' ? 'Uitnodiging annuleren' : 'Cancel invitation'}
               >
                 <X className="w-4 h-4" />
@@ -96,4 +121,3 @@ export default function ChauffeursPage() {
     </div>
   )
 }
-
