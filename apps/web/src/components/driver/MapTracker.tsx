@@ -5,6 +5,19 @@ import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { updateDriverLocation, clearDriverLocation } from '@/lib/firestore'
 
+// Use Capacitor Geolocation on native (iOS/Android), fallback to browser API on web
+async function getGeoAPI() {
+  try {
+    const { Capacitor } = await import('@capacitor/core')
+    if (Capacitor.isNativePlatform()) {
+      const { Geolocation } = await import('@capacitor/geolocation')
+      await Geolocation.requestPermissions()
+      return Geolocation
+    }
+  } catch {}
+  return null
+}
+
 interface MapTrackerProps {
   stopAddress: string | null
   // tracking props — provided when trip is active
@@ -92,57 +105,74 @@ export function MapTracker({
 
   // GPS watch + Firestore save
   useEffect(() => {
-    if (typeof navigator === 'undefined') return
+    if (typeof window === 'undefined') return
+    let capWatchId: string | null = null
+    let browserWatchId: number | null = null
 
     function savePosition(lat: number, lng: number) {
       lastPosRef.current = { lat, lng }
       if (companyId && driverId && driverName) {
         updateDriverLocation(companyId, driverId, {
-          driverId,
-          driverName,
-          lat,
-          lng,
-          tripId,
-          clientName,
-          vehicleName,
+          driverId, driverName, lat, lng, tripId, clientName, vehicleName,
         }).catch(() => {})
       }
     }
 
-    function onPosition(pos: GeolocationPosition) {
-      const { longitude: lng, latitude: lat } = pos.coords
-      const lngLat: [number, number] = [lng, lat]
+    function onCoords(lat: number, lng: number) {
+      lastPosRef.current = { lat, lng }
       const map = mapRef.current
-      if (!map) return
-      driverMarkerRef.current?.setLngLat(lngLat).addTo(map)
+      if (map) driverMarkerRef.current?.setLngLat([lng, lat]).addTo(map)
     }
 
-    // Watch position for smooth marker movement
-    watchIdRef.current = navigator.geolocation.watchPosition(onPosition, undefined, {
-      enableHighAccuracy: true,
-      maximumAge: 30_000,
+    getGeoAPI().then(capGeo => {
+      if (capGeo) {
+        // Native: use Capacitor Geolocation
+        capGeo.watchPosition({ enableHighAccuracy: true }, (pos, err) => {
+          if (err || !pos) return
+          onCoords(pos.coords.latitude, pos.coords.longitude)
+        }).then((id: string) => { capWatchId = id })
+
+        saveIntervalRef.current = setInterval(() => {
+          capGeo.getCurrentPosition({ enableHighAccuracy: true })
+            .then(pos => savePosition(pos.coords.latitude, pos.coords.longitude))
+            .catch(() => {})
+        }, 60_000)
+
+        capGeo.getCurrentPosition({ enableHighAccuracy: true, timeout: 10_000 })
+          .then(pos => savePosition(pos.coords.latitude, pos.coords.longitude))
+          .catch(() => {})
+      } else {
+        // Web: use browser navigator.geolocation
+        browserWatchId = navigator.geolocation.watchPosition(
+          pos => onCoords(pos.coords.latitude, pos.coords.longitude),
+          undefined,
+          { enableHighAccuracy: true, maximumAge: 30_000 }
+        )
+
+        saveIntervalRef.current = setInterval(() => {
+          navigator.geolocation.getCurrentPosition(
+            pos => savePosition(pos.coords.latitude, pos.coords.longitude),
+            undefined,
+            { enableHighAccuracy: true, maximumAge: 60_000 }
+          )
+        }, 60_000)
+
+        navigator.geolocation.getCurrentPosition(
+          pos => savePosition(pos.coords.latitude, pos.coords.longitude),
+          undefined,
+          { enableHighAccuracy: true, timeout: 10_000 }
+        )
+      }
     })
 
-    // Save to Firestore every 60 seconds
-    saveIntervalRef.current = setInterval(() => {
-      navigator.geolocation.getCurrentPosition(
-        pos => savePosition(pos.coords.latitude, pos.coords.longitude),
-        undefined,
-        { enableHighAccuracy: true, maximumAge: 60_000 }
-      )
-    }, 60_000)
-
-    // Save immediately on mount
-    navigator.geolocation.getCurrentPosition(
-      pos => savePosition(pos.coords.latitude, pos.coords.longitude),
-      undefined,
-      { enableHighAccuracy: true, timeout: 10_000 }
-    )
-
     return () => {
-      if (watchIdRef.current != null) navigator.geolocation.clearWatch(watchIdRef.current)
+      if (capWatchId) {
+        import('@capacitor/geolocation').then(({ Geolocation }) =>
+          Geolocation.clearWatch({ id: capWatchId! })
+        ).catch(() => {})
+      }
+      if (browserWatchId != null) navigator.geolocation.clearWatch(browserWatchId)
       if (saveIntervalRef.current != null) clearInterval(saveIntervalRef.current)
-      // Clear tracking when trip screen is left
       if (companyId && driverId) clearDriverLocation(companyId, driverId).catch(() => {})
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps

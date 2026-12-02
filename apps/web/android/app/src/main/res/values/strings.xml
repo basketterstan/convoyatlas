@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ConvoyAtlas</string>
+    <string name="title_activity_main">ConvoyAtlas</string>
+    <string name="package_name">com.convoyatlas.app</string>
+    <string name="custom_url_scheme">com.convoyatlas.app</string>
+</resources>
