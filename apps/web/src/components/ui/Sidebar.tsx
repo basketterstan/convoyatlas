@@ -57,8 +57,7 @@ export function Sidebar() {
   return (
     <aside className="flex flex-col w-64 min-h-screen bg-slate-900 text-slate-300">
       <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-800">
-        <Image src="/logo.png" alt="ConvoyAtlas" width={36} height={36} className="rounded-lg" />
-        <span className="font-semibold text-white text-lg">ConvoyAtlas</span>
+        <Image src="/logo.png" alt="ConvoyAtlas" width={120} height={40} className="object-contain" />
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-1">
