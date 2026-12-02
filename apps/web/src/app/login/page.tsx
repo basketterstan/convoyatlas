@@ -13,7 +13,9 @@ export default function LoginPage() {
   const router = useRouter()
   const { user, loading } = useAuth()
   const { t } = useLang()
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => {
+    try { return localStorage.getItem('ca_last_email') ?? '' } catch { return '' }
+  })
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -42,6 +44,7 @@ export default function LoginPage() {
     setError('')
     try {
       await signInWithEmailAndPassword(auth, email, password)
+      try { localStorage.setItem('ca_last_email', email) } catch {}
       router.replace('/dashboard')
     } catch {
       setError(t('invalidCredentials'))

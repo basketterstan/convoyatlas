@@ -44,7 +44,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    return onAuthStateChanged(auth, async (u) => {
+    // Safety timeout: if Firebase Auth doesn't respond in 6s (e.g. on native iOS),
+    // unblock the UI so the redirect to /login can happen.
+    const timeout = setTimeout(() => setLoading(false), 6000)
+
+    const unsub = onAuthStateChanged(auth, async (u) => {
+      clearTimeout(timeout)
       setUser(u)
       if (u) {
         try {
@@ -61,12 +66,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               }).catch(() => {})
             }
           } else {
-            // Profile doesn't exist in Firestore — check localStorage
             const cached = loadProfileCache(u.uid)
             setProfile(cached)
           }
         } catch {
-          // Firestore read blocked — fall back to localStorage cache
           const cached = loadProfileCache(u.uid)
           setProfile(cached)
         }
@@ -75,6 +78,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setLoading(false)
     })
+
+    return () => { clearTimeout(timeout); unsub() }
   }, [])
 
   return <AuthContext.Provider value={{ user, profile, loading }}>{children}</AuthContext.Provider>
