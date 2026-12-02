@@ -48,7 +48,7 @@ function RegisterForm() {
       const driverProfile = { id: uid, fullName: form.fullName, email: form.email, companyId: inv.companyId, role: 'driver' as const }
       await setProfile(uid, driverProfile)
       saveProfileCache(uid, driverProfile)
-      await markInvitationRegistered(form.email.toLowerCase(), uid, form.fullName)
+      await markInvitationRegistered(form.email.toLowerCase(), uid, form.fullName, inv.companyId)
     } else {
       const companyId = await createCompany({ name: form.companyName })
       const adminProfile = { id: uid, fullName: form.fullName, email: form.email, companyId, role: 'admin' as const }
