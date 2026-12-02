@@ -10,9 +10,9 @@ import { createTrip, updateTrip, getClients, getTariffs, getRegisteredDrivers } 
 
 interface ExtraCost { description: string; amount: number }
 interface Stop { id: string; address: string; type: 'loading' | 'unloading'; status: 'pending' | 'arrived' | 'done' }
-interface Props { initial?: any; preDriverId?: string; preDate?: string }
+interface Props { initial?: any; preDriverId?: string; preDate?: string; onSuccess?: () => void }
 
-export function RitForm({ initial, preDriverId, preDate }: Props) {
+export function RitForm({ initial, preDriverId, preDate, onSuccess }: Props) {
   const router = useRouter()
   const { profile } = useAuth()
   const { t } = useLang()
@@ -93,7 +93,8 @@ export function RitForm({ initial, preDriverId, preDate }: Props) {
     try {
       if (initial?.id) await updateTrip(profile.companyId, initial.id, payload)
       else await createTrip(profile.companyId, payload)
-      router.push('/dashboard/ritten')
+      if (onSuccess) onSuccess()
+      else router.push('/dashboard/ritten')
     } catch (err: any) { setError(err.message) }
     setLoading(false)
   }

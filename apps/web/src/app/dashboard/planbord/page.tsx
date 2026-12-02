@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Plus, Calendar, Truck } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Calendar, Truck, X } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { getTripsByDateRange, getRegisteredDrivers } from '@/lib/firestore'
+import { RitForm } from '@/components/forms/RitForm'
 
 const statusBorder: Record<string, string> = {
   planned:     'border-l-slate-300',
@@ -57,6 +58,7 @@ export default function PlanbordPage() {
   const [drivers, setDrivers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [view, setView] = useState<'grid' | 'week'>('grid')
+  const [panel, setPanel] = useState<{ driverId: string; driverName: string; date: string } | null>(null)
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const locale = lang === 'nl' ? 'nl-NL' : lang === 'fr' ? 'fr-FR' : 'en-GB'
@@ -210,7 +212,10 @@ export default function PlanbordPage() {
                   return (
                     <tr key={driver.id} className="border-b border-slate-100 hover:bg-slate-50/50">
                       {/* Driver cell */}
-                      <td className="border-r border-slate-200 px-3 py-3 align-top bg-white sticky left-0 z-[1]">
+                      <td
+                        className="border-r border-slate-200 px-3 py-3 align-top bg-white sticky left-0 z-[1] cursor-pointer hover:bg-blue-50 transition-colors"
+                        onClick={() => setPanel({ driverId: driver.id, driverName: driver.fullName, date: new Date().toISOString().slice(0, 10) })}
+                      >
                         <div className="flex items-center gap-2">
                           <div className={`w-7 h-7 ${color} rounded-full flex items-center justify-center flex-shrink-0`}>
                             <span className="text-white text-[10px] font-bold">{initials}</span>
@@ -232,12 +237,12 @@ export default function PlanbordPage() {
                           <td key={day.toISOString()} className={`border-r border-slate-200 px-2 py-2 align-top min-w-[120px] ${today ? 'bg-blue-50/30' : ''}`}>
                             <div className="space-y-1.5">
                               {dayTrips.map(r => <TripCard key={r.id} r={r} />)}
-                              <Link
-                                href={`/dashboard/ritten/nieuw?driverId=${driver.id}&date=${day.toISOString().slice(0, 10)}`}
+                              <button
+                                onClick={() => setPanel({ driverId: driver.id, driverName: driver.fullName, date: day.toISOString().slice(0, 10) })}
                                 className="flex items-center justify-center w-full py-1 text-[11px] text-slate-300 hover:text-blue-500 hover:bg-blue-50 rounded transition-colors border border-dashed border-slate-200 hover:border-blue-300"
                               >
                                 <Plus className="w-3 h-3" />
-                              </Link>
+                              </button>
                             </div>
                           </td>
                         )
@@ -275,6 +280,32 @@ export default function PlanbordPage() {
               </div>
             )
           })}
+        </div>
+      )}
+    </div>
+
+      {/* ── Side panel ──────────────────────────────────────────────── */}
+      {panel && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={() => setPanel(null)} />
+          <div className="relative w-full max-w-xl bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">{lbl('Rit toevoegen', 'Ajouter trajet', 'Add trip')}</h2>
+                <p className="text-xs text-slate-500 mt-0.5">{panel.driverName}</p>
+              </div>
+              <button onClick={() => setPanel(null)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6">
+              <RitForm
+                preDriverId={panel.driverId}
+                preDate={panel.date}
+                onSuccess={() => { setPanel(null); load() }}
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>
