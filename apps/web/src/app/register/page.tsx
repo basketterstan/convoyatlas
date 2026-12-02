@@ -71,8 +71,20 @@ function RegisterForm() {
         try {
           const { user } = await signInWithEmailAndPassword(auth, form.email, form.password)
           const existing = await getProfile(user.uid)
-          if ((existing as any)?.companyId) router.replace('/dashboard')
-          else await completeSetup(user.uid)
+          if ((existing as any)?.companyId) {
+            // Profile exists — but if this is an invite, the invitation may not have been
+            // marked as registered yet (happens when a previous attempt created the auth
+            // account and profile but crashed before markInvitationRegistered finished).
+            if (isInvite) {
+              const inv = await getInvitation(form.email.toLowerCase())
+              if (inv?.status === 'pending') {
+                await markInvitationRegistered(form.email.toLowerCase(), user.uid, (existing as any).fullName || form.fullName, (existing as any).companyId)
+              }
+            }
+            router.replace('/dashboard')
+          } else {
+            await completeSetup(user.uid)
+          }
         } catch {
           setError(t('emailInUse'))
         }

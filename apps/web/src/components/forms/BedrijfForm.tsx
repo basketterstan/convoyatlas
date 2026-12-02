@@ -1,9 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { updateCompany } from '@/lib/firestore'
+import { storage } from '@/lib/firebase'
+import { ImageIcon, Trash2 } from 'lucide-react'
 
 export function BedrijfForm({ initial }: { initial?: any }) {
   const { profile } = useAuth()
@@ -15,8 +18,41 @@ export function BedrijfForm({ initial }: { initial?: any }) {
     iban: initial?.iban ?? '', phone: initial?.phone ?? '', email: initial?.email ?? '',
     defaultVatRate: initial?.defaultVatRate ?? 21, invoicePrefix: initial?.invoicePrefix ?? 'F',
   })
+  const [logoUrl, setLogoUrl] = useState<string | null>(initial?.logoUrl ?? null)
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
+  const [uploadError, setUploadError] = useState('')
   const [saved, setSaved] = useState(false)
   const [loading, setLoading] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  async function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file || !profile?.companyId) return
+    if (file.size > 2 * 1024 * 1024) { setUploadError('Max 2 MB'); return }
+    setUploadError('')
+    setUploadProgress(0)
+    const storageRef = ref(storage, `companies/${profile.companyId}/logo`)
+    const task = uploadBytesResumable(storageRef, file)
+    task.on('state_changed',
+      snap => setUploadProgress(Math.round(snap.bytesTransferred / snap.totalBytes * 100)),
+      () => { setUploadError('Upload failed'); setUploadProgress(null) },
+      async () => {
+        const url = await getDownloadURL(task.snapshot.ref)
+        setLogoUrl(url)
+        setUploadProgress(null)
+        await updateCompany(profile.companyId, { logoUrl: url })
+      }
+    )
+  }
+
+  async function handleRemoveLogo() {
+    if (!profile?.companyId) return
+    try {
+      await deleteObject(ref(storage, `companies/${profile.companyId}/logo`))
+    } catch { /* ignore if not found */ }
+    setLogoUrl(null)
+    await updateCompany(profile.companyId, { logoUrl: null })
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -36,6 +72,38 @@ export function BedrijfForm({ initial }: { initial?: any }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Logo */}
+      <div>
+        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">{t('companyLogo')}</p>
+        <div className="flex items-start gap-4">
+          <div className="w-24 h-24 rounded-lg border-2 border-dashed border-slate-200 flex items-center justify-center overflow-hidden bg-slate-50 flex-shrink-0">
+            {logoUrl
+              ? <img src={logoUrl} alt="logo" className="w-full h-full object-contain p-1" />
+              : <ImageIcon className="w-8 h-8 text-slate-300" />}
+          </div>
+          <div className="flex-1 space-y-2">
+            {uploadProgress !== null
+              ? <div className="text-sm text-slate-500">{uploadProgress}%</div>
+              : (
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => fileInputRef.current?.click()} className="text-sm px-3 py-1.5 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors">
+                    {t('uploadLogo')}
+                  </button>
+                  {logoUrl && (
+                    <button type="button" onClick={handleRemoveLogo} className="text-sm px-3 py-1.5 border border-red-200 text-red-600 rounded-lg hover:bg-red-50 flex items-center gap-1 transition-colors">
+                      <Trash2 className="w-3.5 h-3.5" />{t('removeLogo')}
+                    </button>
+                  )}
+                </div>
+              )}
+            <p className="text-xs text-slate-400">{t('logoHint')}</p>
+            {uploadError && <p className="text-xs text-red-500">{uploadError}</p>}
+          </div>
+        </div>
+        <input ref={fileInputRef} type="file" accept="image/png,image/jpeg" className="hidden" onChange={handleLogoChange} />
+      </div>
+
+      <hr className="border-slate-200" />
       <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{t('companyDetails')}</p>
       {f(`${t('companyNameLabel')} *`, 'name')}
       {f(t('address'), 'address')}

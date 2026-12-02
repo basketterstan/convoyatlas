@@ -1,10 +1,11 @@
 'use client'
 
-import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer'
+import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer'
 
 const styles = StyleSheet.create({
   page: { fontFamily: 'Helvetica', fontSize: 10, padding: 48, color: '#0f172a' },
   header: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 36 },
+  logo: { width: 64, height: 64, objectFit: 'contain', marginBottom: 8 },
   senderName: { fontSize: 16, fontFamily: 'Helvetica-Bold', marginBottom: 4 },
   senderSmall: { fontSize: 9, color: '#64748b', marginTop: 2 },
   invoiceTitle: { fontSize: 28, fontFamily: 'Helvetica-Bold', color: '#2563eb', textAlign: 'right', marginBottom: 8 },
@@ -64,6 +65,7 @@ export function InvoicePdf({ factuur, items, client, company, lang = 'nl' }: Pro
         {/* Header */}
         <View style={styles.header}>
           <View>
+            {company?.logoUrl && <Image style={styles.logo} src={company.logoUrl} />}
             <Text style={styles.senderName}>{company?.name ?? ''}</Text>
             {company?.address && <Text style={styles.senderSmall}>{company.address}</Text>}
             {(company?.postalCode || company?.city) && <Text style={styles.senderSmall}>{[company.postalCode, company.city].filter(Boolean).join(' ')}</Text>}

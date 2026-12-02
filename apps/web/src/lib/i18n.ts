@@ -235,6 +235,29 @@ export const translations = {
     backToFleet: 'Back to fleet',
     deleteVehicle: 'Delete',
 
+    // Logo upload
+    companyLogo: 'Company logo',
+    uploadLogo: 'Upload logo',
+    removeLogo: 'Remove',
+    logoHint: 'PNG or JPG, max 2 MB. Appears on invoices.',
+
+    // Navigation
+    navigateTo: 'Navigate',
+
+    // Waiting time
+    waitingTime: 'Waiting time (min)',
+    waitingCostRate: 'Waiting cost (€/hr)',
+    waitingCostLine: 'Waiting time',
+
+    // Fleet maintenance
+    nextInspection: 'Next inspection',
+    nextMaintenance: 'Next maintenance',
+    insuranceExpiry: 'Insurance expiry',
+    maintenanceAlerts: 'Upcoming maintenance',
+    dueIn: 'Due in',
+    days: 'days',
+    overdueAlert: 'Overdue',
+
     // Stop status
     stops: 'Stops',
     addStop: 'Add stop',
@@ -250,8 +273,6 @@ export const translations = {
     noStops: 'No stops added',
     myStops: 'My stops',
     tripDetails: 'Trip details',
-    navigateTo: 'Navigate',
-    waitingTime: 'Waiting time (min)',
 
     // Planning board
     planningBoard: 'Planning',
@@ -511,6 +532,29 @@ export const translations = {
     backToFleet: 'Terug naar vloot',
     deleteVehicle: 'Verwijderen',
 
+    // Logo upload
+    companyLogo: 'Bedrijfslogo',
+    uploadLogo: 'Logo uploaden',
+    removeLogo: 'Verwijderen',
+    logoHint: 'PNG of JPG, max 2 MB. Verschijnt op facturen.',
+
+    // Navigation
+    navigateTo: 'Navigeren',
+
+    // Waiting time
+    waitingTime: 'Wachttijd (min)',
+    waitingCostRate: 'Wachtkosten (€/u)',
+    waitingCostLine: 'Wachttijd',
+
+    // Fleet maintenance
+    nextInspection: 'Volgende keuring',
+    nextMaintenance: 'Volgend onderhoud',
+    insuranceExpiry: 'Verzekering vervalt',
+    maintenanceAlerts: 'Aankomend onderhoud',
+    dueIn: 'Over',
+    days: 'dagen',
+    overdueAlert: 'Vervallen',
+
     // Stop status
     stops: 'Stops',
     addStop: 'Stop toevoegen',
@@ -526,8 +570,6 @@ export const translations = {
     noStops: 'Geen stops toegevoegd',
     myStops: 'Mijn stops',
     tripDetails: 'Ritdetails',
-    navigateTo: 'Navigeren',
-    waitingTime: 'Wachttijd (min)',
 
     // Planning board
     planningBoard: 'Planning',
@@ -787,6 +829,26 @@ export const translations = {
     backToFleet: 'Retour à la flotte',
     deleteVehicle: 'Supprimer',
 
+    // Logo upload
+    companyLogo: 'Logo de l\'entreprise',
+    uploadLogo: 'Télécharger le logo',
+    removeLogo: 'Supprimer',
+    logoHint: 'PNG ou JPG, max 2 Mo. Apparaît sur les factures.',
+    // Navigation
+    navigateTo: 'Naviguer',
+    // Waiting time
+    waitingTime: 'Temps d\'attente (min)',
+    waitingCostRate: 'Coût d\'attente (€/h)',
+    waitingCostLine: 'Temps d\'attente',
+    // Fleet maintenance
+    nextInspection: 'Prochaine inspection',
+    nextMaintenance: 'Prochain entretien',
+    insuranceExpiry: 'Expiration assurance',
+    maintenanceAlerts: 'Maintenance à venir',
+    dueIn: 'Dans',
+    days: 'jours',
+    overdueAlert: 'Expiré',
+
     // Stop status
     stops: 'Arrêts',
     addStop: 'Ajouter un arrêt',
@@ -802,8 +864,6 @@ export const translations = {
     noStops: 'Aucun arrêt ajouté',
     myStops: 'Mes arrêts',
     tripDetails: 'Détails du trajet',
-    navigateTo: 'Naviguer',
-    waitingTime: 'Temps d\'attente (min)',
 
     // Planning board
     planningBoard: 'Planning',
