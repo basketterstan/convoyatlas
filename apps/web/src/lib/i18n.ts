@@ -200,6 +200,22 @@ export const translations = {
     downloadPdf: 'Download PDF',
     markOverdue: 'Mark overdue',
 
+    // Extra trip costs
+    extraCosts: 'Extra costs (toll, parking, ...)',
+    addCost: 'Add cost',
+    costDescription: 'Description',
+    costAmount: 'Amount (€)',
+    noExtraCosts: 'No extra costs',
+
+    // Driver payroll
+    monthlyBreakdown: 'Monthly breakdown',
+    exportCsv: 'Export CSV',
+    month: 'Month',
+    hoursMonth: 'Hours',
+    kmMonth: 'Km',
+    tripsMonth: 'Trips',
+    revenueMonth: 'Revenue',
+
     // Fleet (vehicles)
     fleet: 'Fleet',
     fleetTitle: 'Fleet',
@@ -421,6 +437,22 @@ export const translations = {
     payBefore: 'Gelieve te betalen voor',
     downloadPdf: 'PDF downloaden',
     markOverdue: 'Markeer achterstallig',
+
+    // Extra trip costs
+    extraCosts: 'Extra kosten (tol, parking, ...)',
+    addCost: 'Kost toevoegen',
+    costDescription: 'Omschrijving',
+    costAmount: 'Bedrag (€)',
+    noExtraCosts: 'Geen extra kosten',
+
+    // Driver payroll
+    monthlyBreakdown: 'Maandoverzicht',
+    exportCsv: 'CSV exporteren',
+    month: 'Maand',
+    hoursMonth: 'Uren',
+    kmMonth: 'Km',
+    tripsMonth: 'Ritten',
+    revenueMonth: 'Omzet',
 
     // Fleet (vehicles)
     fleet: 'Vloot',

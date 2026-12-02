@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { ArrowLeft, UserCircle, Route, TrendingUp, Clock, MapPin, CheckCircle2 } from 'lucide-react'
+import { ArrowLeft, UserCircle, Route, TrendingUp, Clock, MapPin, CheckCircle2, Download } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { getRegisteredDriverByUid, getAllDriverTrips } from '@/lib/firestore'
@@ -64,6 +64,30 @@ export default function DriverDetailPage() {
   const totalRevenue = trips.reduce((s, r) => s + calcTripSubtotal(r), 0)
   const completedCount = trips.filter(r => r.status === 'completed' || r.status === 'invoiced').length
 
+  // Monthly payroll breakdown
+  const monthlyMap: Record<string, { km: number; mins: number; revenue: number; count: number }> = {}
+  trips.forEach(r => {
+    const d = r.startTime?.toDate ? r.startTime.toDate() : r.startTime ? new Date(r.startTime) : null
+    if (!d) return
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    if (!monthlyMap[key]) monthlyMap[key] = { km: 0, mins: 0, revenue: 0, count: 0 }
+    monthlyMap[key].km += r.distanceKm ?? 0
+    monthlyMap[key].mins += r.durationMinutes ?? 0
+    monthlyMap[key].revenue += calcTripSubtotal(r)
+    monthlyMap[key].count++
+  })
+  const months = Object.entries(monthlyMap).sort((a, b) => b[0].localeCompare(a[0]))
+
+  function exportCsv() {
+    const header = [t('month'), t('tripsMonth'), t('kmMonth'), t('hoursMonth'), t('revenueMonth')]
+    const rows = months.map(([m, v]) => [m, v.count, v.km, (v.mins / 60).toFixed(2), v.revenue.toFixed(2)])
+    const csv = [header, ...rows].map(r => r.join(';')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a'); a.href = url; a.download = `${driver.fullName.replace(/ /g,'_')}_payroll.csv`; a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const stats = [
     {
       icon: <Route className="w-5 h-5 text-blue-500" />,
@@ -122,6 +146,35 @@ export default function DriverDetailPage() {
           </div>
         ))}
       </div>
+
+      {months.length > 0 && (
+        <div className="mb-10">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-slate-800">{t('monthlyBreakdown')}</h2>
+            <button onClick={exportCsv} className="inline-flex items-center gap-1.5 text-sm text-slate-600 border border-slate-200 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition-colors">
+              <Download className="w-4 h-4" />{t('exportCsv')}
+            </button>
+          </div>
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 border-b border-slate-200">
+                <tr>{[t('month'), t('tripsMonth'), t('kmMonth'), t('hoursMonth'), t('revenueMonth')].map(h => <th key={h} className="px-6 py-3 font-medium text-slate-600 text-left">{h}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {months.map(([m, v]) => (
+                  <tr key={m} className="hover:bg-slate-50">
+                    <td className="px-6 py-3.5 font-medium text-slate-900">{m}</td>
+                    <td className="px-6 py-3.5 text-slate-700">{v.count}</td>
+                    <td className="px-6 py-3.5 text-slate-700">{v.km.toLocaleString()} km</td>
+                    <td className="px-6 py-3.5 text-slate-700">{formatDuration(v.mins)}</td>
+                    <td className="px-6 py-3.5 text-slate-700">{formatCurrency(v.revenue)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       <h2 className="text-lg font-semibold text-slate-800 mb-4">{t('allTrips')}</h2>
 
