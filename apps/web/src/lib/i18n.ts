@@ -250,6 +250,8 @@ export const translations = {
     noStops: 'No stops added',
     myStops: 'My stops',
     tripDetails: 'Trip details',
+    navigateTo: 'Navigate',
+    waitingTime: 'Waiting time (min)',
 
     // Planning board
     planningBoard: 'Planning',
@@ -524,6 +526,8 @@ export const translations = {
     noStops: 'Geen stops toegevoegd',
     myStops: 'Mijn stops',
     tripDetails: 'Ritdetails',
+    navigateTo: 'Navigeren',
+    waitingTime: 'Wachttijd (min)',
 
     // Planning board
     planningBoard: 'Planning',
@@ -798,6 +802,8 @@ export const translations = {
     noStops: 'Aucun arrêt ajouté',
     myStops: 'Mes arrêts',
     tripDetails: 'Détails du trajet',
+    navigateTo: 'Naviguer',
+    waitingTime: 'Temps d\'attente (min)',
 
     // Planning board
     planningBoard: 'Planning',
