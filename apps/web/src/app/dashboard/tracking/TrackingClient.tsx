@@ -60,7 +60,9 @@ export default function TrackingPage() {
   // Init map
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
-    mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? ''
+    const token = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? ''
+    if (!token) return
+    mapboxgl.accessToken = token
 
     const map = new mapboxgl.Map({
       container: containerRef.current,
