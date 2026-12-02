@@ -29,27 +29,46 @@ function calcTripSubtotal(r: any): number {
   )
 }
 
-export function DriverDetailClient({ driverId: propId, onClose }: { driverId?: string; onClose?: () => void } = {}) {
+export function DriverDetailClient({
+  driverId: propId,
+  driverEmail: propEmail,
+  driverFullName: propFullName,
+  onClose,
+}: {
+  driverId?: string
+  driverEmail?: string
+  driverFullName?: string
+  onClose?: () => void
+} = {}) {
   const params = useParams<{ id: string }>()
   const id = propId ?? params.id
   const { profile } = useAuth()
   const { t, lang } = useLang()
-  const [driver, setDriver] = useState<any>(null)
+  const [driver, setDriver] = useState<any>(propEmail && propFullName ? { id, email: propEmail, fullName: propFullName } : null)
   const [trips, setTrips] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     setLoading(true)
-    setDriver(null)
     setTrips([])
-    if (!profile?.companyId || !id) return
-    Promise.all([
-      getRegisteredDriverByUid(id),
-      getAllDriverTrips(profile.companyId, id),
-    ])
-      .then(([d, t]) => { setDriver(d); setTrips(t) })
-      .catch(() => {})
-      .finally(() => setLoading(false))
+    if (!profile?.companyId || !id) { setLoading(false); return }
+
+    if (propEmail && propFullName) {
+      // Driver info already known — only fetch trips
+      setDriver({ id, email: propEmail, fullName: propFullName })
+      getAllDriverTrips(profile.companyId, id)
+        .then(setTrips)
+        .catch(() => {})
+        .finally(() => setLoading(false))
+    } else {
+      Promise.all([
+        getRegisteredDriverByUid(id),
+        getAllDriverTrips(profile.companyId, id),
+      ])
+        .then(([d, t]) => { setDriver(d); setTrips(t) })
+        .catch(() => {})
+        .finally(() => setLoading(false))
+    }
   }, [profile?.companyId, id])
 
   if (loading) return <div className="p-8 text-slate-400 text-sm">{t('loading')}</div>

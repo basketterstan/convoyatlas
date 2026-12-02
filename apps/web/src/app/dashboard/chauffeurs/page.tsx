@@ -37,7 +37,7 @@ export default function ChauffeursPage() {
   const { t, lang } = useLang()
   const [chauffeurs, setChauffeurs] = useState<any[]>([])
   const [invites, setInvites] = useState<any[]>([])
-  const [panel, setPanel] = useState<string | null>(null)
+  const [panel, setPanel] = useState<{ id: string; email: string; fullName: string } | null>(null)
 
   async function load() {
     if (!profile?.companyId) return
@@ -88,12 +88,12 @@ export default function ChauffeursPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {chauffeurs.map(c => {
-            const isActive = panel === c.id
+            const isActive = panel?.id === c.id
             return (
               <button
                 key={c.id}
                 type="button"
-                onClick={() => setPanel(isActive ? null : c.id)}
+                onClick={() => setPanel(isActive ? null : { id: c.id, email: c.email, fullName: c.fullName })}
                 className={`text-left bg-white rounded-xl border p-5 hover:shadow-sm transition-all w-full ${isActive ? 'border-blue-500 ring-1 ring-blue-400' : 'border-slate-200 hover:border-blue-300'}`}
               >
                 <div className="flex items-center justify-between">
@@ -153,15 +153,13 @@ export default function ChauffeursPage() {
       {panel && (
         <div className="w-[560px] flex-shrink-0 border-l border-slate-200 bg-white flex flex-col overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0">
-            <h2 className="text-base font-semibold text-slate-900">
-              {chauffeurs.find(c => c.id === panel)?.fullName ?? t('loading')}
-            </h2>
+            <h2 className="text-base font-semibold text-slate-900">{panel.fullName}</h2>
             <button onClick={() => setPanel(null)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
               <X className="w-4 h-4" />
             </button>
           </div>
           <div className="flex-1 overflow-y-auto">
-            <DriverDetailClient driverId={panel} onClose={() => setPanel(null)} />
+            <DriverDetailClient driverId={panel.id} driverEmail={panel.email} driverFullName={panel.fullName} onClose={() => setPanel(null)} />
           </div>
         </div>
       )}
