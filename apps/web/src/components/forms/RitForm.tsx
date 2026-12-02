@@ -9,6 +9,7 @@ import { useLang } from '@/contexts/LanguageContext'
 import { createTrip, updateTrip, getClients, getTariffs, getRegisteredDrivers } from '@/lib/firestore'
 
 interface ExtraCost { description: string; amount: number }
+interface Stop { id: string; address: string; type: 'loading' | 'unloading'; status: 'pending' | 'arrived' | 'done' }
 interface Props { initial?: any }
 
 export function RitForm({ initial }: Props) {
@@ -30,6 +31,7 @@ export function RitForm({ initial }: Props) {
     status: initial?.status ?? 'completed',
   })
   const [extraCosts, setExtraCosts] = useState<ExtraCost[]>(initial?.extraCosts ?? [])
+  const [stops, setStops] = useState<Stop[]>(initial?.stops ?? [])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -79,6 +81,7 @@ export function RitForm({ initial }: Props) {
       loadingStops: Number(form.loadingStops), unloadingStops: Number(form.unloadingStops),
       fuelSurcharge: form.fuelSurcharge, notes: form.notes || null, status: form.status,
       extraCosts: extraCosts.filter(c => c.description || c.amount),
+      stops: stops.filter(s => s.address),
     }
     try {
       if (initial?.id) await updateTrip(profile.companyId, initial.id, payload)
@@ -144,6 +147,34 @@ export function RitForm({ initial }: Props) {
                 <input type="text" placeholder={t('costDescription')} value={cost.description} onChange={e => setExtraCosts(c => c.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 <input type="number" min="0" step="0.01" placeholder="0.00" value={cost.amount || ''} onChange={e => setExtraCosts(c => c.map((x, j) => j === i ? { ...x, amount: Number(e.target.value) } : x))} className="w-28 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
                 <button type="button" onClick={() => setExtraCosts(c => c.filter((_, j) => j !== i))} className="p-2 text-slate-400 hover:text-red-500 transition-colors">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Stops */}
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <label className="block text-sm font-medium text-slate-700">{t('stops')}</label>
+          <button type="button" onClick={() => setStops(s => [...s, { id: crypto.randomUUID(), address: '', type: 'loading', status: 'pending' }])} className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700">
+            <Plus className="w-3.5 h-3.5" />{t('addStop')}
+          </button>
+        </div>
+        {stops.length === 0 ? (
+          <p className="text-xs text-slate-400">{t('noStops')}</p>
+        ) : (
+          <div className="space-y-2">
+            {stops.map((stop, i) => (
+              <div key={stop.id} className="flex gap-2 items-center">
+                <select value={stop.type} onChange={e => setStops(s => s.map((x, j) => j === i ? { ...x, type: e.target.value as Stop['type'] } : x))} className="w-32 px-2 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="loading">{t('stopLoading')}</option>
+                  <option value="unloading">{t('stopUnloading')}</option>
+                </select>
+                <input type="text" placeholder={t('stopAddress')} value={stop.address} onChange={e => setStops(s => s.map((x, j) => j === i ? { ...x, address: e.target.value } : x))} className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <button type="button" onClick={() => setStops(s => s.filter((_, j) => j !== i))} className="p-2 text-slate-400 hover:text-red-500 transition-colors">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>

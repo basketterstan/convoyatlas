@@ -233,6 +233,22 @@ export const translations = {
     backToFleet: 'Back to fleet',
     deleteVehicle: 'Delete',
 
+    // Stop status
+    stops: 'Stops',
+    addStop: 'Add stop',
+    stopAddress: 'Address',
+    stopType: 'Type',
+    stopLoading: 'Loading',
+    stopUnloading: 'Unloading',
+    stopPending: 'Pending',
+    stopArrived: 'Arrived',
+    stopDone: 'Done',
+    markArrived: 'Mark arrived',
+    markDone: 'Mark done',
+    noStops: 'No stops added',
+    myStops: 'My stops',
+    tripDetails: 'Trip details',
+
     // Planning board
     planningBoard: 'Planning',
     planningTitle: 'Planning board',
@@ -489,6 +505,22 @@ export const translations = {
     backToFleet: 'Terug naar vloot',
     deleteVehicle: 'Verwijderen',
 
+    // Stop status
+    stops: 'Stops',
+    addStop: 'Stop toevoegen',
+    stopAddress: 'Adres',
+    stopType: 'Type',
+    stopLoading: 'Laden',
+    stopUnloading: 'Lossen',
+    stopPending: 'In afwachting',
+    stopArrived: 'Aangekomen',
+    stopDone: 'Klaar',
+    markArrived: 'Aankomst bevestigen',
+    markDone: 'Klaar melden',
+    noStops: 'Geen stops toegevoegd',
+    myStops: 'Mijn stops',
+    tripDetails: 'Ritdetails',
+
     // Planning board
     planningBoard: 'Planning',
     planningTitle: 'Planbord',
@@ -744,6 +776,22 @@ export const translations = {
     vehicleNotFound: 'Véhicule introuvable.',
     backToFleet: 'Retour à la flotte',
     deleteVehicle: 'Supprimer',
+
+    // Stop status
+    stops: 'Arrêts',
+    addStop: 'Ajouter un arrêt',
+    stopAddress: 'Adresse',
+    stopType: 'Type',
+    stopLoading: 'Chargement',
+    stopUnloading: 'Déchargement',
+    stopPending: 'En attente',
+    stopArrived: 'Arrivé',
+    stopDone: 'Terminé',
+    markArrived: 'Confirmer l\'arrivée',
+    markDone: 'Marquer terminé',
+    noStops: 'Aucun arrêt ajouté',
+    myStops: 'Mes arrêts',
+    tripDetails: 'Détails du trajet',
 
     // Planning board
     planningBoard: 'Planning',
