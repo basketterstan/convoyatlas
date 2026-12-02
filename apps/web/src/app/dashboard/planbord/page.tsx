@@ -282,13 +282,13 @@ export default function PlanbordPage() {
           })}
         </div>
       )}
-    </div>
+
 
       {/* ── Side panel ──────────────────────────────────────────────── */}
       {panel && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={() => setPanel(null)} />
-          <div className="relative w-full max-w-xl bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+          <div className="relative w-full max-w-xl bg-white shadow-2xl flex flex-col">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0">
               <div>
                 <h2 className="text-base font-semibold text-slate-900">{lbl('Rit toevoegen', 'Ajouter trajet', 'Add trip')}</h2>
