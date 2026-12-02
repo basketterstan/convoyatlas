@@ -19,6 +19,7 @@ export function Sidebar() {
   const { profile } = useAuth()
 
   const isDriver = profile?.role === 'driver'
+  const isPlanner = profile?.role === 'planner'
 
   const adminNav = [
     { href: '/dashboard', label: t('dashboard'), icon: LayoutDashboard },
@@ -37,7 +38,14 @@ export function Sidebar() {
     { href: '/dashboard/ritten', label: t('trips'), icon: Route },
   ]
 
-  const navItems = isDriver ? driverNav : adminNav
+  const plannerNav = [
+    { href: '/dashboard', label: t('dashboard'), icon: LayoutDashboard },
+    { href: '/dashboard/ritten', label: t('trips'), icon: Route },
+    { href: '/dashboard/planbord', label: t('planningBoard'), icon: Calendar },
+    { href: '/dashboard/klanten', label: t('clients'), icon: Users },
+  ]
+
+  const navItems = isDriver ? driverNav : isPlanner ? plannerNav : adminNav
 
   async function handleLogout() {
     await signOut(auth)

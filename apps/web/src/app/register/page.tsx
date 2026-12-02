@@ -45,10 +45,11 @@ function RegisterForm() {
     if (isInvite) {
       const inv = await getInvitation(form.email.toLowerCase())
       if (!inv) throw new Error('Invitation not found')
-      const driverProfile = { id: uid, fullName: form.fullName, email: form.email, companyId: inv.companyId, role: 'driver' as const }
+      const role = (inv.role ?? 'driver') as 'driver' | 'planner'
+      const driverProfile = { id: uid, fullName: form.fullName, email: form.email, companyId: inv.companyId, role }
       await setProfile(uid, driverProfile)
       saveProfileCache(uid, driverProfile)
-      await markInvitationRegistered(form.email.toLowerCase(), uid, form.fullName, inv.companyId)
+      await markInvitationRegistered(form.email.toLowerCase(), uid, form.fullName, inv.companyId, role)
     } else {
       const companyId = await createCompany({ name: form.companyName })
       const adminProfile = { id: uid, fullName: form.fullName, email: form.email, companyId, role: 'admin' as const }

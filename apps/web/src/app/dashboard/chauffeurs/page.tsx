@@ -98,8 +98,8 @@ export default function ChauffeursPage() {
                   <div className="font-semibold text-slate-900">{c.fullName || `(${t('driverName').toLowerCase()})`}</div>
                   <div className="text-xs text-slate-400 mt-0.5">{c.email}</div>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${c.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-600'}`}>
-                      {c.role === 'admin' ? 'Admin' : t('driver')}
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${c.role === 'admin' ? 'bg-purple-100 text-purple-700' : c.role === 'planner' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
+                      {c.role === 'admin' ? 'Admin' : c.role === 'planner' ? t('planner') : t('driver')}
                     </span>
                   </div>
                 </div>
@@ -121,6 +121,9 @@ export default function ChauffeursPage() {
                   <div className="flex items-center gap-1.5 mt-1">
                     <span className="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
                       {lang === 'nl' ? 'Uitgenodigd' : lang === 'fr' ? 'Invité' : 'Invited'}
+                    </span>
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${inv.role === 'planner' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
+                      {inv.role === 'planner' ? t('planner') : t('driver')}
                     </span>
                   </div>
                   <CopyLinkButton email={inv.email} lang={lang} />
