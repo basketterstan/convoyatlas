@@ -198,6 +198,23 @@ export const translations = {
     structuredRef: 'Structured reference',
     payBefore: 'Please pay before',
 
+    // Fleet (vehicles)
+    fleet: 'Fleet',
+    fleetTitle: 'Fleet',
+    newVehicle: 'Add vehicle',
+    noVehiclesYet: 'No vehicles yet',
+    licensePlate: 'License plate',
+    vehicleType: 'Type',
+    typeTruck: 'Truck',
+    typeTrailer: 'Trailer',
+    brand: 'Brand',
+    model: 'Model',
+    year: 'Year',
+    editVehicle: 'Edit vehicle',
+    vehicleNotFound: 'Vehicle not found.',
+    backToFleet: 'Back to fleet',
+    deleteVehicle: 'Delete',
+
     // Generic form
     select: 'Select...',
     tripLabel: 'Trip',
@@ -400,6 +417,23 @@ export const translations = {
     paymentInfo: 'Betalingsinformatie',
     structuredRef: 'Gestructureerde mededeling',
     payBefore: 'Gelieve te betalen voor',
+
+    // Fleet (vehicles)
+    fleet: 'Vloot',
+    fleetTitle: 'Vloot',
+    newVehicle: 'Voertuig toevoegen',
+    noVehiclesYet: 'Nog geen voertuigen',
+    licensePlate: 'Nummerplaat',
+    vehicleType: 'Type',
+    typeTruck: 'Vrachtwagen',
+    typeTrailer: 'Oplegger',
+    brand: 'Merk',
+    model: 'Model',
+    year: 'Jaar',
+    editVehicle: 'Voertuig bewerken',
+    vehicleNotFound: 'Voertuig niet gevonden.',
+    backToFleet: 'Terug naar vloot',
+    deleteVehicle: 'Verwijderen',
 
     // Generic form
     select: 'Selecteer...',
