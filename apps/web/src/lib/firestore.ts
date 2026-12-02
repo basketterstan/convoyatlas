@@ -210,3 +210,19 @@ export async function getRegisteredDrivers(companyId: string) {
   }))
 }
 
+export async function getRegisteredDriverByUid(driverUid: string) {
+  const snap = await getDocs(
+    query(collection(db, 'invitations'), where('driverUid', '==', driverUid), where('status', '==', 'registered'))
+  )
+  if (snap.empty) return null
+  const d = snap.docs[0]
+  return { id: driverUid, email: d.id, fullName: d.data().fullName as string, role: 'driver' as const }
+}
+
+export async function getAllDriverTrips(companyId: string, driverId: string) {
+  const snap = await getDocs(
+    query(col(companyId, 'trips'), where('driverId', '==', driverId), orderBy('startTime', 'desc'))
+  )
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
