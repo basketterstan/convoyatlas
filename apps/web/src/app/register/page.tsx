@@ -8,7 +8,7 @@ import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'fire
 import { auth } from '@/lib/firebase'
 import { createCompany, setProfile, getProfile, getInvitation, deleteInvitation, markInvitationRegistered } from '@/lib/firestore'
 import { useLang } from '@/contexts/LanguageContext'
-import { useAuth } from '@/contexts/AuthContext'
+import { useAuth, saveProfileCache } from '@/contexts/AuthContext'
 
 function RegisterForm() {
   const router = useRouter()
@@ -45,11 +45,15 @@ function RegisterForm() {
     if (isInvite) {
       const inv = await getInvitation(form.email.toLowerCase())
       if (!inv) throw new Error('Invitation not found')
-      await setProfile(uid, { fullName: form.fullName, email: form.email, companyId: inv.companyId, role: 'driver' })
+      const driverProfile = { id: uid, fullName: form.fullName, email: form.email, companyId: inv.companyId, role: 'driver' as const }
+      await setProfile(uid, driverProfile)
+      saveProfileCache(uid, driverProfile)
       await markInvitationRegistered(form.email.toLowerCase(), uid, form.fullName)
     } else {
       const companyId = await createCompany({ name: form.companyName })
-      await setProfile(uid, { fullName: form.fullName, email: form.email, companyId, role: 'admin' })
+      const adminProfile = { id: uid, fullName: form.fullName, email: form.email, companyId, role: 'admin' as const }
+      await setProfile(uid, adminProfile)
+      saveProfileCache(uid, adminProfile)
     }
     router.replace('/dashboard')
   }

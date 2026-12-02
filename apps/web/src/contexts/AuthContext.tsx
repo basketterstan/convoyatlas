@@ -21,6 +21,23 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue>({ user: null, profile: null, loading: true })
 
+function cacheKey(uid: string) { return `ca_profile_${uid}` }
+
+export function saveProfileCache(uid: string, profile: Profile) {
+  try { localStorage.setItem(cacheKey(uid), JSON.stringify(profile)) } catch {}
+}
+
+function loadProfileCache(uid: string): Profile | null {
+  try {
+    const raw = localStorage.getItem(cacheKey(uid))
+    return raw ? JSON.parse(raw) : null
+  } catch { return null }
+}
+
+function clearProfileCache(uid: string) {
+  try { localStorage.removeItem(cacheKey(uid)) } catch {}
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -32,9 +49,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (u) {
         try {
           const prof = await getProfile(u.uid)
-          setProfile(prof as Profile | null)
+          if (prof) {
+            const p = prof as Profile
+            setProfile(p)
+            saveProfileCache(u.uid, p)
+          } else {
+            // Profile doesn't exist in Firestore — check localStorage
+            const cached = loadProfileCache(u.uid)
+            setProfile(cached)
+          }
         } catch {
-          setProfile(null)
+          // Firestore read blocked — fall back to localStorage cache
+          const cached = loadProfileCache(u.uid)
+          setProfile(cached)
         }
       } else {
         setProfile(null)
