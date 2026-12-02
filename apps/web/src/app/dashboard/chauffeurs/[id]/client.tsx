@@ -29,8 +29,9 @@ function calcTripSubtotal(r: any): number {
   )
 }
 
-export function DriverDetailClient() {
-  const { id } = useParams<{ id: string }>()
+export function DriverDetailClient({ driverId: propId, onClose }: { driverId?: string; onClose?: () => void } = {}) {
+  const params = useParams<{ id: string }>()
+  const id = propId ?? params.id
   const { profile } = useAuth()
   const { t, lang } = useLang()
   const [driver, setDriver] = useState<any>(null)
@@ -38,6 +39,9 @@ export function DriverDetailClient() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    setLoading(true)
+    setDriver(null)
+    setTrips([])
     if (!profile?.companyId || !id) return
     Promise.all([
       getRegisteredDriverByUid(id),
@@ -51,10 +55,15 @@ export function DriverDetailClient() {
   if (loading) return <div className="p-8 text-slate-400 text-sm">{t('loading')}</div>
   if (!driver) return (
     <div className="p-8">
-      <Link href="/dashboard/chauffeurs" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-6">
-        <ArrowLeft className="w-4 h-4" />
-        {t('backToDrivers')}
-      </Link>
+      {onClose ? (
+        <button onClick={onClose} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-6">
+          <ArrowLeft className="w-4 h-4" />{t('backToDrivers')}
+        </button>
+      ) : (
+        <Link href="/dashboard/chauffeurs" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-6">
+          <ArrowLeft className="w-4 h-4" />{t('backToDrivers')}
+        </Link>
+      )}
       <p className="text-slate-500">{t('driverNotFound')}</p>
     </div>
   )
@@ -123,10 +132,15 @@ export function DriverDetailClient() {
 
   return (
     <div className="p-8">
-      <Link href="/dashboard/chauffeurs" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-6">
-        <ArrowLeft className="w-4 h-4" />
-        {t('backToDrivers')}
-      </Link>
+      {onClose ? (
+        <button onClick={onClose} className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-6">
+          <ArrowLeft className="w-4 h-4" />{t('backToDrivers')}
+        </button>
+      ) : (
+        <Link href="/dashboard/chauffeurs" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-6">
+          <ArrowLeft className="w-4 h-4" />{t('backToDrivers')}
+        </Link>
+      )}
 
       <div className="flex items-center gap-4 mb-8">
         <div className="w-14 h-14 bg-blue-50 rounded-full flex items-center justify-center">
