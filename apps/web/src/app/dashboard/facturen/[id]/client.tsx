@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { getInvoice, getInvoiceItems, getClient, updateInvoice } from '@/lib/firestore'
+import { getInvoice, getInvoiceItems, getClient, getCompany, updateInvoice } from '@/lib/firestore'
 import { formatDate, formatCurrency } from '@/lib/format'
 import { Download, Send, CheckCircle, Printer } from 'lucide-react'
 
@@ -15,6 +15,17 @@ const statusCls: Record<string, string> = {
   overdue: 'bg-red-100 text-red-700',
 }
 
+
+function generateOGM(invoiceNumber: string): string {
+  const digits = invoiceNumber.replace(/\D/g, '').padStart(10, '0').slice(-10)
+  const num = BigInt(digits)
+  let mod = Number(num % 97n)
+  if (mod === 0) mod = 97
+  const check = String(mod).padStart(2, '0')
+  return `+++${digits.slice(0,3)}/${digits.slice(3,7)}/${digits.slice(7)}${check}+++`
+}
+
+
 export function FactuurDetailClient() {
   const { id } = useParams<{ id: string }>()
   const { profile } = useAuth()
@@ -22,13 +33,19 @@ export function FactuurDetailClient() {
   const [factuur, setFactuur] = useState<any>(null)
   const [items, setItems] = useState<any[]>([])
   const [client, setClient] = useState<any>(null)
+  const [company, setCompany] = useState<any>(null)
   const [updating, setUpdating] = useState('')
 
   async function load() {
     if (!profile?.companyId) return
-    const [inv, its] = await Promise.all([getInvoice(profile.companyId, id), getInvoiceItems(profile.companyId, id)])
+    const [inv, its, comp] = await Promise.all([
+      getInvoice(profile.companyId, id),
+      getInvoiceItems(profile.companyId, id),
+      getCompany(profile.companyId),
+    ])
     setFactuur(inv)
     setItems(its)
+    setCompany(comp)
     if ((inv as any)?.clientId) setClient(await getClient(profile.companyId, (inv as any).clientId))
   }
 
@@ -44,7 +61,7 @@ export function FactuurDetailClient() {
 
   function downloadHtml() {
     if (!factuur) return
-    const html = generateHtml(factuur, items, client)
+    const html = generateHtml(factuur, items, client, company)
     const blob = new Blob([html], { type: 'text/html' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a'); a.href = url; a.download = `${factuur.invoiceNumber}.html`; a.click()
@@ -56,6 +73,7 @@ export function FactuurDetailClient() {
   const statusLabel = (s: string) => ({ draft: t('draft'), sent: t('sent'), paid: t('paid'), overdue: t('overdue') }[s] ?? s)
   const issueDate = factuur.issueDate?.toDate ? factuur.issueDate.toDate() : factuur.issueDate ? new Date(factuur.issueDate) : null
   const dueDate = factuur.dueDate?.toDate ? factuur.dueDate.toDate() : factuur.dueDate ? new Date(factuur.dueDate) : null
+  const ogm = generateOGM(factuur.invoiceNumber ?? '')
 
   return (
     <div className="p-8 max-w-4xl">
@@ -78,8 +96,12 @@ export function FactuurDetailClient() {
       <div className="bg-white rounded-xl border border-slate-200 p-8">
         <div className="flex justify-between mb-10">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">ConvoyAtlas</h2>
-            <p className="text-xs text-slate-400 mt-0.5">convoyatlas.com</p>
+            <h2 className="text-xl font-bold text-slate-900">{company?.name ?? ''}</h2>
+            {company?.address && <p className="text-sm text-slate-600 mt-0.5">{company.address}</p>}
+            {(company?.postalCode || company?.city) && <p className="text-sm text-slate-600">{[company.postalCode, company.city].filter(Boolean).join(' ')}</p>}
+            {company?.vatNumber && <p className="text-sm text-slate-500 mt-1">BTW: {company.vatNumber}</p>}
+            {company?.iban && <p className="text-sm text-slate-500">IBAN: {company.iban}</p>}
+            {company?.email && <p className="text-sm text-slate-500">{company.email}</p>}
           </div>
           <div className="text-right">
             <div className="text-3xl font-bold text-blue-600 mb-2">{t('invoice').toUpperCase()}</div>
@@ -115,19 +137,32 @@ export function FactuurDetailClient() {
           <div className="flex justify-between text-slate-600"><span>{t('vat')}</span><span>{formatCurrency(factuur.vatAmount)}</span></div>
           <div className="flex justify-between font-bold text-slate-900 text-base border-t border-slate-200 pt-2"><span>{t('total')}</span><span>{formatCurrency(factuur.total)}</span></div>
         </div></div>
-        {factuur.notes && <div className="mt-8 pt-6 border-t border-slate-100"><p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">{t('notes')}</p><p className="text-sm text-slate-600">{factuur.notes}</p></div>}
+
+        <div className="mt-8 pt-6 border-t border-slate-100 space-y-1">
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Betalingsinformatie</p>
+          {company?.iban && <p className="text-sm text-slate-700">IBAN: <span className="font-medium">{company.iban}</span></p>}
+          <p className="text-sm text-slate-700">Gestructureerde mededeling: <span className="font-medium font-mono">{ogm}</span></p>
+          {dueDate && <p className="text-sm text-slate-500">Gelieve te betalen voor {formatDate(dueDate)}.</p>}
+        </div>
+
+        {factuur.notes && <div className="mt-6 pt-6 border-t border-slate-100"><p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">{t('notes')}</p><p className="text-sm text-slate-600">{factuur.notes}</p></div>}
       </div>
     </div>
   )
 }
 
-function generateHtml(factuur: any, items: any[], client: any) {
+function generateHtml(factuur: any, items: any[], client: any, company: any) {
   const fmt = (n: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(n)
   const fmtD = (d: any) => { const dt = d?.toDate ? d.toDate() : d ? new Date(d) : null; return dt ? new Intl.DateTimeFormat('nl-NL').format(dt) : '—' }
-  return `<!DOCTYPE html><html lang="nl"><head><meta charset="UTF-8"><title>Factuur ${factuur.invoiceNumber}</title><style>body{font-family:Arial,sans-serif;padding:40px;color:#0f172a;}.header{display:flex;justify-content:space-between;margin-bottom:40px;}.title{font-size:30px;font-weight:bold;color:#2563eb;}table{width:100%;border-collapse:collapse;margin-bottom:30px;}th{border-bottom:2px solid #e2e8f0;padding:8px 0;font-size:12px;color:#64748b;text-transform:uppercase;text-align:right;}th:first-child{text-align:left;}td{padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:13px;text-align:right;}td:first-child{text-align:left;}.totals{width:260px;margin-left:auto;border-top:2px solid #e2e8f0;padding-top:12px;}</style></head><body>
-<div class="header"><div><strong style="font-size:20px;">ConvoyAtlas</strong><br><small style="color:#94a3b8;">convoyatlas.com</small></div><div style="text-align:right;"><div class="title">FACTUUR</div><div style="margin-top:8px;font-size:13px;color:#64748b;"><strong>Nr:</strong> ${factuur.invoiceNumber}<br><strong>Datum:</strong> ${fmtD(factuur.issueDate)}<br><strong>Vervalt:</strong> ${fmtD(factuur.dueDate)}</div></div></div>
+  const ogm = generateOGM(factuur.invoiceNumber ?? '')
+  const senderHtml = company
+    ? `<strong style="font-size:18px;">${company.name}</strong>${company.address ? `<br>${company.address}` : ''}${company.postalCode || company.city ? `<br>${[company.postalCode,company.city].filter(Boolean).join(' ')}` : ''}${company.vatNumber ? `<br><small>BTW: ${company.vatNumber}</small>` : ''}${company.iban ? `<br><small>IBAN: ${company.iban}</small>` : ''}`
+    : '<strong>—</strong>'
+  return `<!DOCTYPE html><html lang="nl"><head><meta charset="UTF-8"><title>Factuur ${factuur.invoiceNumber}</title><style>body{font-family:Arial,sans-serif;padding:40px;color:#0f172a;}.header{display:flex;justify-content:space-between;margin-bottom:40px;}.title{font-size:30px;font-weight:bold;color:#2563eb;}table{width:100%;border-collapse:collapse;margin-bottom:30px;}th{border-bottom:2px solid #e2e8f0;padding:8px 0;font-size:12px;color:#64748b;text-transform:uppercase;text-align:right;}th:first-child{text-align:left;}td{padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:13px;text-align:right;}td:first-child{text-align:left;}.totals{width:260px;margin-left:auto;border-top:2px solid #e2e8f0;padding-top:12px;}.payment{margin-top:30px;padding-top:20px;border-top:1px solid #e2e8f0;font-size:13px;color:#475569;}</style></head><body>
+<div class="header"><div>${senderHtml}</div><div style="text-align:right;"><div class="title">FACTUUR</div><div style="margin-top:8px;font-size:13px;color:#64748b;"><strong>Nr:</strong> ${factuur.invoiceNumber}<br><strong>Datum:</strong> ${fmtD(factuur.issueDate)}<br><strong>Vervalt:</strong> ${fmtD(factuur.dueDate)}</div></div></div>
 ${client ? `<div style="margin-bottom:30px;"><div style="font-size:11px;color:#94a3b8;text-transform:uppercase;margin-bottom:4px;">Factuur aan</div><strong>${client.name}</strong><br>${client.address}<br>${client.postalCode} ${client.city}${client.vatNumber ? `<br>BTW: ${client.vatNumber}` : ''}</div>` : ''}
 <table><thead><tr><th>Omschrijving</th><th>Bedrag</th><th>BTW</th><th>Totaal</th></tr></thead><tbody>${items.map(i => `<tr><td>${i.description}</td><td>${fmt(i.unitPrice)}</td><td>${i.vatRate}%</td><td>${fmt(i.total)}</td></tr>`).join('')}</tbody></table>
 <div class="totals"><div style="display:flex;justify-content:space-between;padding:4px 0;font-size:14px;color:#64748b;"><span>Subtotaal</span><span>${fmt(factuur.subtotal)}</span></div><div style="display:flex;justify-content:space-between;padding:4px 0;font-size:14px;color:#64748b;"><span>BTW</span><span>${fmt(factuur.vatAmount)}</span></div><div style="display:flex;justify-content:space-between;padding:8px 0;font-size:16px;font-weight:bold;border-top:2px solid #e2e8f0;margin-top:4px;"><span>Totaal</span><span>${fmt(factuur.total)}</span></div></div>
+<div class="payment"><strong>Betalingsinformatie</strong><br>${company?.iban ? `IBAN: ${company.iban}<br>` : ''}Mededeling: <strong style="font-family:monospace;">${ogm}</strong><br>Gelieve te betalen voor ${fmtD(factuur.dueDate)}.</div>
 </body></html>`
 }
