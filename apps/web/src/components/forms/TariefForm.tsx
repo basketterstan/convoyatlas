@@ -18,6 +18,7 @@ export function TariefForm({ initial, clients }: Props) {
     pricePerKm: initial?.pricePerKm ?? 0, hourlyRate: initial?.hourlyRate ?? 0,
     loadingSurcharge: initial?.loadingSurcharge ?? 0, unloadingSurcharge: initial?.unloadingSurcharge ?? 0,
     fuelSurcharge: initial?.fuelSurcharge ?? 0, vatRate: initial?.vatRate ?? 21,
+    waitingCostRate: initial?.waitingCostRate ?? 0,
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -27,7 +28,7 @@ export function TariefForm({ initial, clients }: Props) {
     if (!profile?.companyId) return
     setSaving(true)
     setError('')
-    const payload = { ...form, clientId: form.clientId || null, pricePerKm: Number(form.pricePerKm), hourlyRate: Number(form.hourlyRate), loadingSurcharge: Number(form.loadingSurcharge), unloadingSurcharge: Number(form.unloadingSurcharge), fuelSurcharge: Number(form.fuelSurcharge), vatRate: Number(form.vatRate) }
+    const payload = { ...form, clientId: form.clientId || null, pricePerKm: Number(form.pricePerKm), hourlyRate: Number(form.hourlyRate), loadingSurcharge: Number(form.loadingSurcharge), unloadingSurcharge: Number(form.unloadingSurcharge), fuelSurcharge: Number(form.fuelSurcharge), vatRate: Number(form.vatRate), waitingCostRate: Number(form.waitingCostRate) }
     try {
       if (initial?.id) await updateTariff(profile.companyId, initial.id, payload)
       else await createTariff(profile.companyId, payload)
@@ -73,6 +74,7 @@ export function TariefForm({ initial, clients }: Props) {
         {num(nl ? 'Laadtoeslag' : 'Loading surcharge', 'loadingSurcharge', nl ? 'Vaste toeslag per laadstop.' : 'Fixed surcharge per loading stop.')}
         {num(nl ? 'Lostoeslag' : 'Unloading surcharge', 'unloadingSurcharge', nl ? 'Vaste toeslag per losstop.' : 'Fixed surcharge per unloading stop.')}
         {num(nl ? 'Brandstoftoeslag' : 'Fuel surcharge', 'fuelSurcharge', nl ? 'Vaste brandstofkostentoeslag per rit.' : 'Fixed fuel cost surcharge per trip.')}
+        {num(nl ? 'Wachtkosten (€/u)' : 'Waiting cost (€/hr)', 'waitingCostRate', nl ? 'Uurtarief voor wachttijd per stop (0 = niet gefactureerd).' : 'Hourly rate for waiting time per stop (0 = not billed).')}
         {num('BTW %', 'vatRate', nl ? 'BTW-percentage op de factuur (standaard 21%).' : 'VAT rate applied to invoices (default 21%).', '%')}
       </div>
       {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>}

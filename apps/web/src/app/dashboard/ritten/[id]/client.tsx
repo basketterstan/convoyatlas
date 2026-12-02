@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { Trash2, MapPin, CheckCircle2, Clock, ArrowRight } from 'lucide-react'
+import { Trash2, MapPin, CheckCircle2, Clock, ArrowRight, Navigation } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { getTrip, deleteTrip, updateTripStops } from '@/lib/firestore'
@@ -10,7 +10,7 @@ import { RitForm } from '@/components/forms/RitForm'
 import { formatDate } from '@/lib/format'
 
 type StopStatus = 'pending' | 'arrived' | 'done'
-interface Stop { id: string; address: string; type: 'loading' | 'unloading'; status: StopStatus }
+interface Stop { id: string; address: string; type: 'loading' | 'unloading'; status: StopStatus; waitingMinutes?: number }
 
 const stopCls: Record<StopStatus, string> = {
   pending: 'bg-slate-100 border-slate-200 text-slate-500',
@@ -70,7 +70,7 @@ function DriverTripView({ rit, companyId }: { rit: any; companyId: string }) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3 flex-1">
                     <div className={`w-3 h-3 rounded-full flex-shrink-0 mt-1 ${stopDot[stop.status]}`} />
-                    <div>
+                    <div className="flex-1">
                       <p className="text-xs font-semibold uppercase tracking-wide mb-0.5">
                         {stop.type === 'loading' ? t('stopLoading') : t('stopUnloading')} {i + 1}
                       </p>
@@ -78,6 +78,32 @@ function DriverTripView({ rit, companyId }: { rit: any; companyId: string }) {
                       <p className="text-xs mt-0.5 capitalize">
                         {stop.status === 'pending' ? t('stopPending') : stop.status === 'arrived' ? t('stopArrived') : t('stopDone')}
                       </p>
+                      {stop.address && (
+                        <a
+                          href={`https://maps.google.com/?q=${encodeURIComponent(stop.address)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 mt-1.5"
+                        >
+                          <Navigation className="w-3 h-3" />{t('navigateTo')}
+                        </a>
+                      )}
+                      {stop.status !== 'pending' && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <label className="text-xs text-slate-500">{t('waitingTime')}:</label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={stop.waitingMinutes ?? ''}
+                            onChange={e => {
+                              const updated = stops.map(s => s.id === stop.id ? { ...s, waitingMinutes: Number(e.target.value) || 0 } : s)
+                              setStops(updated)
+                              updateTripStops(companyId, rit.id, updated)
+                            }}
+                            className="w-16 px-2 py-1 text-xs border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="flex flex-col gap-1.5">

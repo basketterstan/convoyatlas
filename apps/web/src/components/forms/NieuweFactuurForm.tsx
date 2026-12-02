@@ -39,13 +39,23 @@ export function NieuweFactuurForm() {
 
   const selectedTrips = clientTrips.filter(trip => selectedIds.has(trip.id))
 
+  function tripWaitingMins(trip: any) {
+    return (trip.stops ?? []).reduce((s: number, stop: any) => s + (Number(stop.waitingMinutes) || 0), 0)
+  }
+  function tripSubtotal(trip: any) {
+    const tar = trip.tariff
+    if (!tar) return 0
+    const km = trip.distanceKm ?? 0, mins = trip.durationMinutes ?? 0
+    const waitMins = tripWaitingMins(trip)
+    return km * tar.pricePerKm + (mins / 60) * tar.hourlyRate + (trip.loadingStops ?? 0) * tar.loadingSurcharge + (trip.unloadingStops ?? 0) * tar.unloadingSurcharge + (trip.fuelSurcharge ? tar.fuelSurcharge : 0) + (waitMins / 60) * (tar.waitingCostRate ?? 0)
+  }
+
   const totals = useMemo(() => {
     let subtotal = 0, vatAmount = 0
     for (const trip of selectedTrips) {
       const tar = trip.tariff
       if (!tar) continue
-      const km = trip.distanceKm ?? 0, mins = trip.durationMinutes ?? 0
-      const sub = km * tar.pricePerKm + (mins / 60) * tar.hourlyRate + (trip.loadingStops ?? 0) * tar.loadingSurcharge + (trip.unloadingStops ?? 0) * tar.unloadingSurcharge + (trip.fuelSurcharge ? tar.fuelSurcharge : 0)
+      const sub = tripSubtotal(trip)
       subtotal += sub; vatAmount += sub * (tar.vatRate / 100)
     }
     return { subtotal, vatAmount, total: subtotal + vatAmount }
@@ -70,14 +80,23 @@ export function NieuweFactuurForm() {
       for (const trip of selectedTrips) {
         const tar = trip.tariff
         const km = trip.distanceKm ?? 0, mins = trip.durationMinutes ?? 0
-        const sub = tar ? km * tar.pricePerKm + (mins / 60) * tar.hourlyRate + (trip.loadingStops ?? 0) * tar.loadingSurcharge + (trip.unloadingStops ?? 0) * tar.unloadingSurcharge + (trip.fuelSurcharge ? tar.fuelSurcharge : 0) : 0
+        const waitMins = tripWaitingMins(trip)
+        const baseSubtotal = tar ? km * tar.pricePerKm + (mins / 60) * tar.hourlyRate + (trip.loadingStops ?? 0) * tar.loadingSurcharge + (trip.unloadingStops ?? 0) * tar.unloadingSurcharge + (trip.fuelSurcharge ? tar.fuelSurcharge : 0) : 0
         const vatRate = tar?.vatRate ?? 21
         const startDate = trip.startTime?.toDate ? trip.startTime.toDate() : new Date(trip.startTime)
         await addInvoiceItem(profile.companyId, invoiceId, {
           tripId: trip.id,
           description: `${t('tripLabel')} ${formatDate(startDate)} — ${trip.startAddress ?? '?'} → ${trip.endAddress ?? '?'} (${km} km, ${mins ? formatDuration(mins) : '—'})`,
-          quantity: 1, unitPrice: sub, vatRate, total: sub * (1 + vatRate / 100),
+          quantity: 1, unitPrice: baseSubtotal, vatRate, total: baseSubtotal * (1 + vatRate / 100),
         })
+        if (waitMins > 0 && tar?.waitingCostRate > 0) {
+          const waitCost = (waitMins / 60) * tar.waitingCostRate
+          await addInvoiceItem(profile.companyId, invoiceId, {
+            tripId: trip.id,
+            description: `${t('waitingCostLine')} (${waitMins} min)`,
+            quantity: 1, unitPrice: waitCost, vatRate, total: waitCost * (1 + vatRate / 100),
+          })
+        }
         await updateTrip(profile.companyId, trip.id, { status: 'invoiced', invoiceId })
       }
       router.push(`/dashboard/facturen/${invoiceId}`)
@@ -109,8 +128,8 @@ export function NieuweFactuurForm() {
           ) : (
             <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-64 overflow-y-auto">
               {clientTrips.map(trip => {
-                const tar = trip.tariff; const km = trip.distanceKm ?? 0; const mins = trip.durationMinutes ?? 0
-                const sub = tar ? km * tar.pricePerKm + (mins / 60) * tar.hourlyRate + (trip.loadingStops ?? 0) * tar.loadingSurcharge + (trip.unloadingStops ?? 0) * tar.unloadingSurcharge + (trip.fuelSurcharge ? tar.fuelSurcharge : 0) : 0
+                const sub = tripSubtotal(trip)
+                const km = trip.distanceKm ?? 0; const mins = trip.durationMinutes ?? 0
                 const checked = selectedIds.has(trip.id)
                 const startDate = trip.startTime?.toDate ? trip.startTime.toDate() : new Date(trip.startTime)
                 return (
