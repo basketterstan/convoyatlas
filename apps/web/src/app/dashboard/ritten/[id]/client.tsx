@@ -280,7 +280,20 @@ function DriverTripView({ rit, companyId }: { rit: any; companyId: string }) {
               {rit.endAddress && <><ArrowRight className="w-3 h-3 text-slate-300" /><span>{rit.endAddress}</span></>}
             </div>
           )}
-          {rit.distanceKm && <div className="text-slate-500">{rit.distanceKm} km</div>}
+          {(rit.distanceKm || rit.durationMinutes) && (
+            <div className="flex items-center gap-4 text-slate-500">
+              {rit.distanceKm && <span>{rit.distanceKm} km</span>}
+              {rit.durationMinutes && (
+                <span>
+                  {Math.floor(rit.durationMinutes / 60) > 0 && `${Math.floor(rit.durationMinutes / 60)}h `}{rit.durationMinutes % 60 > 0 && `${rit.durationMinutes % 60}min`}
+                  {date && (() => {
+                    const eta = new Date(date.getTime() + rit.durationMinutes * 60_000)
+                    return <span className="ml-2 text-blue-600 font-medium">→ ETA {eta.getHours().toString().padStart(2, '0')}:{eta.getMinutes().toString().padStart(2, '0')}</span>
+                  })()}
+                </span>
+              )}
+            </div>
+          )}
           {rit.notes && <div className="text-slate-500 italic">{rit.notes}</div>}
         </div>
       </div>
