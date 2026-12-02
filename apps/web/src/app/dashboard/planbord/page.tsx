@@ -213,21 +213,24 @@ export default function PlanbordPage() {
                   return (
                     <tr key={driver.id} className="border-b border-slate-100 hover:bg-slate-50/50">
                       {/* Driver cell */}
-                      <td
-                        className="border-r border-slate-200 px-3 py-3 align-top bg-white sticky left-0 z-[1] cursor-pointer hover:bg-blue-50 transition-colors"
-                        onClick={() => setPanel({ driverId: driver.id, driverName: driver.fullName, date: new Date().toISOString().slice(0, 10) })}
-                      >
-                        <div className="flex items-center gap-2">
-                          <div className={`w-7 h-7 ${color} rounded-full flex items-center justify-center flex-shrink-0`}>
-                            <span className="text-white text-[10px] font-bold">{initials}</span>
+                      <td className="border-r border-slate-200 align-top bg-white sticky left-0 z-[1] p-0">
+                        <button
+                          type="button"
+                          className="w-full h-full px-3 py-3 text-left hover:bg-blue-50 transition-colors cursor-pointer"
+                          onClick={() => setPanel({ driverId: driver.id, driverName: driver.fullName, date: new Date().toISOString().slice(0, 10) })}
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className={`w-7 h-7 ${color} rounded-full flex items-center justify-center flex-shrink-0`}>
+                              <span className="text-white text-[10px] font-bold">{initials}</span>
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-slate-800 leading-tight truncate">{driver.fullName}</p>
+                              <p className="text-[10px] text-slate-400 mt-0.5">
+                                {driverTrips.length} {lbl('ritten', 'trajets', 'trips')}
+                              </p>
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-slate-800 leading-tight truncate">{driver.fullName}</p>
-                            <p className="text-[10px] text-slate-400 mt-0.5">
-                              {driverTrips.length} {lbl('ritten', 'trajets', 'trips')}
-                            </p>
-                          </div>
-                        </div>
+                        </button>
                       </td>
 
                       {/* Day cells */}
