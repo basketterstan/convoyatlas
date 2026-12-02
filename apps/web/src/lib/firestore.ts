@@ -272,6 +272,18 @@ export async function getRegisteredDriverByUid(driverUid: string) {
   return { id: driverUid, email: d.id, fullName: d.data().fullName as string, role: 'driver' as const }
 }
 
+export async function getTripsByDateRange(companyId: string, from: Date, to: Date) {
+  const snap = await getDocs(
+    query(
+      col(companyId, 'trips'),
+      where('startTime', '>=', Timestamp.fromDate(from)),
+      where('startTime', '<=', Timestamp.fromDate(to)),
+      orderBy('startTime', 'asc'),
+    )
+  )
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
 export async function getAllDriverTrips(companyId: string, driverId: string) {
   const snap = await getDocs(
     query(col(companyId, 'trips'), where('driverId', '==', driverId), orderBy('startTime', 'desc'))
