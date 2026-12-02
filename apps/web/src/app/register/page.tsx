@@ -6,7 +6,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
-import { createCompany, setProfile, getProfile, getInvitation, deleteInvitation } from '@/lib/firestore'
+import { createCompany, setProfile, getProfile, getInvitation, deleteInvitation, markInvitationRegistered } from '@/lib/firestore'
 import { useLang } from '@/contexts/LanguageContext'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -46,7 +46,7 @@ function RegisterForm() {
       const inv = await getInvitation(form.email.toLowerCase())
       if (!inv) throw new Error('Invitation not found')
       await setProfile(uid, { fullName: form.fullName, email: form.email, companyId: inv.companyId, role: 'driver' })
-      await deleteInvitation(form.email.toLowerCase())
+      await markInvitationRegistered(form.email.toLowerCase(), uid, form.fullName)
     } else {
       const companyId = await createCompany({ name: form.companyName })
       await setProfile(uid, { fullName: form.fullName, email: form.email, companyId, role: 'admin' })
@@ -161,3 +161,4 @@ export default function RegisterPage() {
     </Suspense>
   )
 }
+
