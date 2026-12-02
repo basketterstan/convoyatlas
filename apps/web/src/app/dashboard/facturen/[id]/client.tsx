@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { getInvoice, getInvoiceItems, getClient, getCompany, updateInvoice } from '@/lib/firestore'
+import { getInvoice, getInvoiceItems, getClient, getCompany, updateInvoice, createCreditNote } from '@/lib/firestore'
 import { formatDate, formatCurrency } from '@/lib/format'
-import { Download, Send, CheckCircle, Printer, FileText } from 'lucide-react'
+import { Download, Send, CheckCircle, Printer, FileText, FileMinus } from 'lucide-react'
 import dynamic from 'next/dynamic'
 
 const InvoicePdf = dynamic(() => import('@/components/InvoicePdf').then(m => m.InvoicePdf), { ssr: false })
@@ -38,6 +38,7 @@ export function FactuurDetailClient() {
   const [client, setClient] = useState<any>(null)
   const [company, setCompany] = useState<any>(null)
   const [updating, setUpdating] = useState('')
+  const [creatingCreditNote, setCreatingCreditNote] = useState(false)
 
   async function load() {
     if (!profile?.companyId) return
@@ -69,6 +70,17 @@ export function FactuurDetailClient() {
     await updateInvoice(profile.companyId, id, { status })
     setFactuur((f: any) => ({ ...f, status }))
     setUpdating('')
+  }
+
+  async function handleCreditNote() {
+    if (!profile?.companyId || !company) return
+    setCreatingCreditNote(true)
+    try {
+      const cnId = await createCreditNote(profile.companyId, id, company)
+      window.location.href = `/dashboard/facturen/${cnId}`
+    } finally {
+      setCreatingCreditNote(false)
+    }
   }
 
   async function downloadPdf() {
@@ -103,14 +115,17 @@ export function FactuurDetailClient() {
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold text-slate-900">{factuur.invoiceNumber}</h1>
+            {factuur.type === 'credit_note' && <span className="inline-flex px-2.5 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-700">{t('creditNote')}</span>}
             <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${badgeCls}`}>{statusLabel(factuur.status)}</span>
           </div>
           <p className="text-slate-500 mt-1">{issueDate ? `${t('createdOn')} ${formatDate(issueDate)}` : ''}</p>
+          {factuur.creditNoteFor && <p className="text-xs text-purple-600 mt-0.5">{t('creditNoteFor')}: {factuur.creditNoteFor}</p>}
         </div>
         <div className="flex gap-2">
           <button onClick={() => window.print()} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50"><Printer className="w-4 h-4" />{t('print')}</button>
           <button onClick={downloadPdf} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50"><FileText className="w-4 h-4" />{t('downloadPdf')}</button>
           <button onClick={downloadHtml} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50"><Download className="w-4 h-4" />HTML</button>
+          {factuur.type !== 'credit_note' && factuur.status === 'paid' && <button onClick={handleCreditNote} disabled={creatingCreditNote} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50 disabled:opacity-60"><FileMinus className="w-4 h-4" />{creatingCreditNote ? '...' : t('createCreditNote')}</button>}
           {factuur.status === 'draft' && <button onClick={() => updateStatus('sent')} disabled={updating === 'sent'} className="inline-flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm disabled:opacity-60"><Send className="w-4 h-4" />{updating === 'sent' ? '...' : t('markSent')}</button>}
           {factuur.status === 'sent' && dueDate && dueDate < new Date() && <button onClick={() => updateStatus('overdue')} disabled={updating === 'overdue'} className="inline-flex items-center gap-2 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm disabled:opacity-60">{updating === 'overdue' ? '...' : t('markOverdue')}</button>}
           {(factuur.status === 'sent' || factuur.status === 'overdue') && <button onClick={() => updateStatus('paid')} disabled={updating === 'paid'} className="inline-flex items-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm disabled:opacity-60"><CheckCircle className="w-4 h-4" />{updating === 'paid' ? '...' : t('markPaid')}</button>}
@@ -128,7 +143,7 @@ export function FactuurDetailClient() {
             {company?.email && <p className="text-sm text-slate-500">{company.email}</p>}
           </div>
           <div className="text-right">
-            <div className="text-3xl font-bold text-blue-600 mb-2">{t('invoice').toUpperCase()}</div>
+            <div className="text-3xl font-bold text-blue-600 mb-2">{factuur.type === 'credit_note' ? t('creditNote').toUpperCase() : t('invoice').toUpperCase()}</div>
             <div className="text-sm text-slate-500 space-y-0.5">
               <div>{t('invoiceNumber')}: <span className="text-slate-800 font-medium">{factuur.invoiceNumber}</span></div>
               {issueDate && <div>{t('date')}: <span className="text-slate-800">{formatDate(issueDate)}</span></div>}

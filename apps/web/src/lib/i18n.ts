@@ -233,6 +233,12 @@ export const translations = {
     backToFleet: 'Back to fleet',
     deleteVehicle: 'Delete',
 
+    // Credit notes
+    creditNote: 'Credit note',
+    createCreditNote: 'Create credit note',
+    creditNoteFor: 'Credit note for',
+    creditNoteCreated: 'Credit note created.',
+
     // Generic form
     select: 'Select...',
     tripLabel: 'Trip',
@@ -471,9 +477,259 @@ export const translations = {
     backToFleet: 'Terug naar vloot',
     deleteVehicle: 'Verwijderen',
 
+    // Credit notes
+    creditNote: 'Creditnota',
+    createCreditNote: 'Creditnota aanmaken',
+    creditNoteFor: 'Creditnota voor',
+    creditNoteCreated: 'Creditnota aangemaakt.',
+
     // Generic form
     select: 'Selecteer...',
     tripLabel: 'Rit',
+  },
+  fr: {
+    // Sidebar
+    dashboard: 'Tableau de bord',
+    trips: 'Trajets',
+    invoices: 'Factures',
+    clients: 'Clients',
+    rates: 'Tarifs',
+    drivers: 'Chauffeurs',
+    settings: 'Paramètres',
+    profile: 'Profil',
+    logout: 'Déconnexion',
+
+    // Auth
+    loginTitle: 'Connexion à votre compte',
+    registerTitle: 'Créer un nouveau compte',
+    email: 'Adresse e-mail',
+    password: 'Mot de passe',
+    passwordMin: 'Mot de passe (min. 8 caractères)',
+    yourName: 'Votre nom',
+    companyName: 'Nom de l\'entreprise',
+    loginBtn: 'Se connecter',
+    registerBtn: 'Créer un compte',
+    loggingIn: 'Connexion...',
+    registering: 'Création du compte...',
+    noAccount: 'Pas encore de compte ?',
+    registerHere: 'S\'inscrire ici',
+    haveAccount: 'Déjà un compte ?',
+    loginLink: 'Se connecter',
+    invalidCredentials: 'E-mail ou mot de passe invalide.',
+    registrationFailed: 'L\'inscription a échoué.',
+    emailInUse: 'Cette adresse e-mail est déjà utilisée. Veuillez vous connecter.',
+
+    // Dashboard
+    welcome: 'Bienvenue',
+    totalKm: 'Total km',
+    outstanding: 'En attente',
+    recentTrips: 'Trajets récents',
+    recentInvoices: 'Factures récentes',
+    viewAll: 'Voir tout',
+    noTrips: 'Pas encore de trajets',
+    noInvoices: 'Pas encore de factures',
+    loading: 'Chargement...',
+
+    // Status labels
+    draft: 'Brouillon',
+    sent: 'Envoyée',
+    paid: 'Payée',
+    overdue: 'En retard',
+    inProgress: 'En cours',
+    completed: 'Terminé',
+    invoiced: 'Facturé',
+
+    // Trips page
+    tripsTitle: 'Trajets',
+    newTrip: 'Nouveau trajet',
+    noTripsYet: 'Aucun trajet enregistré',
+    client: 'Client',
+    driver: 'Chauffeur',
+    date: 'Date',
+    distance: 'Distance',
+    duration: 'Durée',
+    status: 'Statut',
+    cost: 'Coût',
+    open: 'Ouvrir',
+
+    // Trip form
+    editTrip: 'Modifier le trajet',
+    newTripTitle: 'Nouveau trajet',
+    selectClient: 'Sélectionner un client',
+    selectRate: 'Sélectionner un tarif',
+    selectDriver: 'Sélectionner un chauffeur',
+    selectStatus: 'Sélectionner un statut',
+    departureTime: 'Heure de départ',
+    arrivalTime: 'Heure d\'arrivée',
+    departureAddress: 'Adresse de départ',
+    destinationAddress: 'Adresse de destination',
+    distanceKm: 'Distance (km)',
+    durationMin: 'Durée (min)',
+    loadingStops: 'Arrêts de chargement',
+    unloadingStops: 'Arrêts de déchargement',
+    fuelSurcharge: 'Supplément carburant',
+    notes: 'Remarques',
+    save: 'Enregistrer',
+    saving: 'Enregistrement...',
+    cancel: 'Annuler',
+    estimate: 'Estimation',
+    description: 'Description',
+    amount: 'Montant',
+    subtotal: 'Sous-total',
+    vat: 'TVA',
+    total: 'Total',
+
+    // Clients page
+    clientsTitle: 'Clients',
+    newClient: 'Nouveau client',
+    noClientsYet: 'Pas encore de clients',
+    address: 'Adresse',
+    city: 'Ville',
+    country: 'Pays',
+    vatNumber: 'Numéro de TVA',
+    phone: 'Téléphone',
+
+    // Rates page
+    ratesTitle: 'Tarifs',
+    newRate: 'Nouveau tarif',
+    noRatesYet: 'Aucun tarif configuré',
+    pricePerKm: 'Prix par km',
+    hourlyRate: 'Tarif horaire',
+    loadingSurcharge: 'Supplément chargement',
+    unloadingSurcharge: 'Supplément déchargement',
+    vatRate: 'Taux TVA',
+    name: 'Nom',
+
+    // Invoices page
+    invoicesTitle: 'Factures',
+    newInvoice: 'Créer une facture',
+    noInvoicesYet: 'Pas encore de factures',
+    invoiceNumber: 'Numéro',
+    issueDate: 'Date',
+    dueDate: 'Échéance',
+    vatAmount: 'TVA',
+    selectTrips: 'Sélectionner des trajets',
+    available: 'disponible(s)',
+    allSelect: 'Tout sélectionner',
+    noCompletedTrips: 'Pas de trajets terminés pour ce client',
+    totalIncl: 'Total TVA incluse',
+    createInvoice: 'Créer la facture',
+    creating: 'Création...',
+    selectClientFirst: 'Sélectionnez au moins un trajet.',
+    billTo: 'Facturer à',
+    invoice: 'FACTURE',
+    nr: 'N°',
+    expires: 'Expire le',
+    remarks: 'Remarques',
+    print: 'Imprimer',
+    html: 'HTML',
+    markSent: 'Marquer envoyée',
+    markPaid: 'Marquer payée',
+    createdOn: 'Créée le',
+    invoiceTo: 'Facturer à',
+
+    // Drivers page
+    driversTitle: 'Chauffeurs',
+    inviteDriver: 'Inviter un chauffeur',
+    noDriversYet: 'Pas encore de chauffeurs',
+    driverEmail: 'E-mail du chauffeur',
+    driverName: 'Nom du chauffeur',
+    invite: 'Inviter',
+    inviting: 'Envoi...',
+    inviteSuccess: 'Chauffeur ajouté avec succès.',
+
+    // Settings
+    settingsTitle: 'Paramètres',
+    settingsSubtitle: 'Coordonnées et paramètres de facturation',
+    invoicePrefix: 'Préfixe de facture',
+    defaultVat: 'TVA par défaut (%)',
+    saveSettings: 'Enregistrer',
+    settingsSaved: 'Paramètres enregistrés !',
+    companyDetails: 'Coordonnées',
+    invoiceSettings: 'Facturation',
+    invoicePrefixExample: 'Ex. F → F2026-0001',
+
+    // Company form
+    companyNameLabel: 'Nom de l\'entreprise',
+    postalCode: 'Code postal',
+    language: 'Langue',
+
+    // Auth extras
+    emailRequired: 'Veuillez saisir votre adresse e-mail.',
+    resetError: 'Impossible d\'envoyer l\'e-mail de réinitialisation.',
+    forgotPassword: 'Mot de passe oublié ?',
+    resetSentPrefix: 'Lien de réinitialisation envoyé à',
+    sending: 'Envoi...',
+
+    // Dashboard driver
+    tripInProgress: 'Trajet en cours',
+    totalTrips: 'Total trajets',
+    completedTrips: 'Trajets terminés',
+
+    // Trips (driver view)
+    myTrips: 'Mes trajets',
+    tripOverview: 'Aperçu des trajets',
+    startLogging: 'Commencez à enregistrer votre premier trajet.',
+    kmThisMonth: 'Km ce mois',
+    totalDriveTime: 'Temps de conduite total',
+
+    // Driver detail page
+    backToDrivers: 'Retour aux chauffeurs',
+    driverNotFound: 'Chauffeur introuvable.',
+    allTrips: 'Tous les trajets',
+    hoursDriver: 'Heures conduites',
+    revenue: 'Chiffre d\'affaires',
+    avgPerTrip: 'Moy. par trajet',
+
+    // Invoice payment section
+    paymentInfo: 'Informations de paiement',
+    structuredRef: 'Communication structurée',
+    payBefore: 'Veuillez payer avant le',
+    downloadPdf: 'Télécharger PDF',
+    markOverdue: 'Marquer en retard',
+
+    // Extra trip costs
+    extraCosts: 'Frais supplémentaires (péage, parking, ...)',
+    addCost: 'Ajouter un frais',
+    costDescription: 'Description',
+    costAmount: 'Montant (€)',
+    noExtraCosts: 'Pas de frais supplémentaires',
+
+    // Driver payroll
+    monthlyBreakdown: 'Récapitulatif mensuel',
+    exportCsv: 'Exporter CSV',
+    month: 'Mois',
+    hoursMonth: 'Heures',
+    kmMonth: 'Km',
+    tripsMonth: 'Trajets',
+    revenueMonth: 'CA',
+
+    // Fleet (vehicles)
+    fleet: 'Flotte',
+    fleetTitle: 'Flotte',
+    newVehicle: 'Ajouter un véhicule',
+    noVehiclesYet: 'Pas encore de véhicules',
+    licensePlate: 'Plaque d\'immatriculation',
+    vehicleType: 'Type',
+    typeTruck: 'Camion',
+    typeTrailer: 'Semi-remorque',
+    brand: 'Marque',
+    model: 'Modèle',
+    year: 'Année',
+    editVehicle: 'Modifier le véhicule',
+    vehicleNotFound: 'Véhicule introuvable.',
+    backToFleet: 'Retour à la flotte',
+    deleteVehicle: 'Supprimer',
+
+    // Credit notes
+    creditNote: 'Note de crédit',
+    createCreditNote: 'Créer une note de crédit',
+    creditNoteFor: 'Note de crédit pour',
+    creditNoteCreated: 'Note de crédit créée.',
+
+    // Generic form
+    select: 'Sélectionner...',
+    tripLabel: 'Trajet',
   },
 } as const
 
