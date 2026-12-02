@@ -170,8 +170,9 @@ export default function PlanbordPage() {
         </div>
       </div>
 
+      <div className="flex flex-1 overflow-hidden">
       {loading ? (
-        <div className="p-8 text-slate-400 text-sm">{t('loading')}</div>
+        <div className="p-8 text-slate-400 text-sm flex-1">{t('loading')}</div>
       ) : view === 'grid' ? (
         /* ── GRID VIEW: drivers × days ──────────────────────────────── */
         <div className="flex-1 overflow-auto">
@@ -283,31 +284,29 @@ export default function PlanbordPage() {
         </div>
       )}
 
-
-      {/* ── Side panel ──────────────────────────────────────────────── */}
+      {/* ── Side panel (naast het planbord) ──────────────────────── */}
       {panel && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={() => setPanel(null)} />
-          <div className="relative w-full max-w-xl bg-white shadow-2xl flex flex-col">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900">{lbl('Rit toevoegen', 'Ajouter trajet', 'Add trip')}</h2>
-                <p className="text-xs text-slate-500 mt-0.5">{panel.driverName}</p>
-              </div>
-              <button onClick={() => setPanel(null)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
-                <X className="w-4 h-4" />
-              </button>
+        <div className="w-[480px] flex-shrink-0 border-l border-slate-200 bg-white flex flex-col overflow-hidden">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">{lbl('Rit toevoegen', 'Ajouter trajet', 'Add trip')}</h2>
+              <p className="text-xs text-slate-500 mt-0.5">{panel.driverName}</p>
             </div>
-            <div className="flex-1 overflow-y-auto p-6">
-              <RitForm
-                preDriverId={panel.driverId}
-                preDate={panel.date}
-                onSuccess={() => { setPanel(null); load() }}
-              />
-            </div>
+            <button onClick={() => setPanel(null)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto p-6">
+            <RitForm
+              preDriverId={panel.driverId}
+              preDate={panel.date}
+              onSuccess={() => { setPanel(null); load() }}
+              onCancel={() => setPanel(null)}
+            />
           </div>
         </div>
       )}
+      </div>
     </div>
   )
 }

@@ -10,9 +10,9 @@ import { createTrip, updateTrip, getClients, getTariffs, getRegisteredDrivers } 
 
 interface ExtraCost { description: string; amount: number }
 interface Stop { id: string; address: string; type: 'loading' | 'unloading'; status: 'pending' | 'arrived' | 'done' }
-interface Props { initial?: any; preDriverId?: string; preDate?: string; onSuccess?: () => void }
+interface Props { initial?: any; preDriverId?: string; preDate?: string; onSuccess?: () => void; onCancel?: () => void }
 
-export function RitForm({ initial, preDriverId, preDate, onSuccess }: Props) {
+export function RitForm({ initial, preDriverId, preDate, onSuccess, onCancel }: Props) {
   const router = useRouter()
   const { profile } = useAuth()
   const { t } = useLang()
@@ -219,7 +219,7 @@ export function RitForm({ initial, preDriverId, preDate, onSuccess }: Props) {
 
       {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>}
       <div className="flex gap-3 pt-2">
-        <button type="button" onClick={() => router.back()} className="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50">{t('cancel')}</button>
+        <button type="button" onClick={() => onCancel ? onCancel() : router.back()} className="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50">{t('cancel')}</button>
         <button type="submit" disabled={loading} className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 rounded-lg text-sm">{loading ? t('saving') : t('save')}</button>
       </div>
     </form>
