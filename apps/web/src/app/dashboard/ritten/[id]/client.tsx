@@ -13,6 +13,7 @@ import { storage } from '@/lib/firebase'
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { RitForm } from '@/components/forms/RitForm'
 import { formatDate } from '@/lib/format'
+import { MapTracker } from '@/components/driver/MapTracker'
 
 type StopStatus = 'pending' | 'arrived' | 'done'
 interface Stop {
@@ -412,6 +413,11 @@ function DriverTripView({ rit, companyId }: { rit: any; companyId: string }) {
             )}
             {rit.notes && <p className="text-xs text-slate-400 pl-6">{rit.notes}</p>}
           </div>
+        )}
+
+        {/* Live map */}
+        {tripStatus === 'in_progress' && activeStop && (
+          <MapTracker stopAddress={activeStop.address} />
         )}
 
         {/* Stops */}
