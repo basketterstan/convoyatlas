@@ -183,10 +183,32 @@ export async function getInvitation(email: string) {
 }
 
 export async function getPendingInvitations(companyId: string) {
-  const snap = await getDocs(query(collection(db, 'invitations'), where('companyId', '==', companyId)))
+  const snap = await getDocs(query(collection(db, 'invitations'), where('companyId', '==', companyId), where('status', '==', 'pending')))
   return snap.docs.map(d => ({ email: d.id, ...d.data() }))
 }
 
 export async function deleteInvitation(email: string) {
   await deleteDoc(doc(db, 'invitations', email.toLowerCase()))
 }
+
+export async function markInvitationRegistered(email: string, driverUid: string, fullName: string) {
+  await updateDoc(doc(db, 'invitations', email.toLowerCase()), {
+    status: 'registered',
+    driverUid,
+    fullName,
+    registeredAt: Timestamp.now(),
+  })
+}
+
+export async function getRegisteredDrivers(companyId: string) {
+  const snap = await getDocs(
+    query(collection(db, 'invitations'), where('companyId', '==', companyId), where('status', '==', 'registered'))
+  )
+  return snap.docs.map(d => ({
+    id: d.data().driverUid as string,
+    email: d.id,
+    fullName: d.data().fullName as string,
+    role: 'driver' as const,
+  }))
+}
+

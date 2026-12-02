@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { getDrivers, getPendingInvitations, deleteInvitation } from '@/lib/firestore'
+import { getRegisteredDrivers, getPendingInvitations, deleteInvitation } from '@/lib/firestore'
 import { InviteerChauffeur } from '@/components/ui/InviteerChauffeur'
 import { UserCircle, Mail, X } from 'lucide-react'
 
@@ -16,7 +16,7 @@ export default function ChauffeursPage() {
   async function load() {
     if (!profile?.companyId) return
     const [drivers, pending] = await Promise.all([
-      getDrivers(profile.companyId),
+      getRegisteredDrivers(profile.companyId),
       getPendingInvitations(profile.companyId),
     ])
     setChauffeurs(drivers)
@@ -92,3 +92,4 @@ export default function ChauffeursPage() {
     </div>
   )
 }
+
