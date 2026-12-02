@@ -131,6 +131,10 @@ export async function deleteTrip(companyId: string, tripId: string) {
   await deleteDoc(doc(db, 'companies', companyId, 'trips', tripId))
 }
 
+export async function updateTripStops(companyId: string, tripId: string, stops: any[]) {
+  await updateDoc(doc(db, 'companies', companyId, 'trips', tripId), { stops })
+}
+
 export async function getCompletedTripsByClient(companyId: string, clientId: string) {
   const snap = await getDocs(
     query(col(companyId, 'trips'), where('clientId', '==', clientId), where('status', '==', 'completed'), orderBy('startTime', 'desc'))
