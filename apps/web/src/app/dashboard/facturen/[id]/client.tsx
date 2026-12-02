@@ -139,10 +139,10 @@ export function FactuurDetailClient() {
         </div></div>
 
         <div className="mt-8 pt-6 border-t border-slate-100 space-y-1">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">Betalingsinformatie</p>
+          <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">{t('paymentInfo')}</p>
           {company?.iban && <p className="text-sm text-slate-700">IBAN: <span className="font-medium">{company.iban}</span></p>}
-          <p className="text-sm text-slate-700">Gestructureerde mededeling: <span className="font-medium font-mono">{ogm}</span></p>
-          {dueDate && <p className="text-sm text-slate-500">Gelieve te betalen voor {formatDate(dueDate)}.</p>}
+          <p className="text-sm text-slate-700">{t('structuredRef')}: <span className="font-medium font-mono">{ogm}</span></p>
+          {dueDate && <p className="text-sm text-slate-500">{t('payBefore')} {formatDate(dueDate)}.</p>}
         </div>
 
         {factuur.notes && <div className="mt-6 pt-6 border-t border-slate-100"><p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1">{t('notes')}</p><p className="text-sm text-slate-600">{factuur.notes}</p></div>}

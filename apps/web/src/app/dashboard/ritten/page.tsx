@@ -109,17 +109,17 @@ function DriverTripsPage() {
   const thisMonthKm = thisMonth.reduce((s, r) => s + (r.distanceKm ?? 0), 0)
 
   const stats = [
-    { label: lang === 'nl' ? 'Totaal km' : 'Total km', value: `${totalKm.toFixed(0)} km`, icon: TrendingUp, color: 'bg-blue-50 text-blue-600' },
-    { label: lang === 'nl' ? 'Km deze maand' : 'Km this month', value: `${thisMonthKm.toFixed(0)} km`, icon: Truck, color: 'bg-indigo-50 text-indigo-600' },
-    { label: lang === 'nl' ? 'Voltooide ritten' : 'Completed trips', value: completed.toString(), icon: CheckCircle, color: 'bg-green-50 text-green-600' },
-    { label: lang === 'nl' ? 'Totale rijtijd' : 'Total drive time', value: totalMins >= 60 ? `${Math.floor(totalMins / 60)}h ${totalMins % 60}m` : `${totalMins}m`, icon: Clock, color: 'bg-orange-50 text-orange-600' },
+    { label: t('totalKm'), value: `${totalKm.toFixed(0)} km`, icon: TrendingUp, color: 'bg-blue-50 text-blue-600' },
+    { label: t('kmThisMonth'), value: `${thisMonthKm.toFixed(0)} km`, icon: Truck, color: 'bg-indigo-50 text-indigo-600' },
+    { label: t('completedTrips'), value: completed.toString(), icon: CheckCircle, color: 'bg-green-50 text-green-600' },
+    { label: t('totalDriveTime'), value: totalMins >= 60 ? `${Math.floor(totalMins / 60)}h ${totalMins % 60}m` : `${totalMins}m`, icon: Clock, color: 'bg-orange-50 text-orange-600' },
   ]
 
   return (
     <div className="p-8">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{lang === 'nl' ? 'Mijn ritten' : 'My Trips'}</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{t('myTrips')}</h1>
           <p className="text-slate-500 mt-1">{ritten.length} {t('trips').toLowerCase()}</p>
         </div>
         <Link href="/dashboard/ritten/nieuw" className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-lg transition-colors text-sm">
@@ -141,7 +141,7 @@ function DriverTripsPage() {
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
           <Route className="w-12 h-12 text-slate-300 mx-auto mb-3" />
           <h3 className="font-semibold text-slate-700 mb-1">{t('noTripsYet')}</h3>
-          <p className="text-slate-400 text-sm mb-4">{lang === 'nl' ? 'Begin je eerste rit te registreren.' : 'Start logging your first trip.'}</p>
+          <p className="text-slate-400 text-sm mb-4">{t('startLogging')}</p>
           <Link href="/dashboard/ritten/nieuw" className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg text-sm">
             <Plus className="w-4 h-4" />{t('newTrip')}
           </Link>
@@ -149,7 +149,7 @@ function DriverTripsPage() {
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-100">
-            <h2 className="font-semibold text-slate-900">{lang === 'nl' ? 'Ritoverzicht' : 'Trip overview'}</h2>
+            <h2 className="font-semibold text-slate-900">{t('tripOverview')}</h2>
           </div>
           <div className="divide-y divide-slate-100">
             {ritten.map(r => {
