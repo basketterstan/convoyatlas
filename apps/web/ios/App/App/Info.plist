@@ -49,10 +49,10 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>ConvoyAtlas gebruikt je locatie om live tracking te tonen aan dispatchers.</string>
+	<string>ConvoyAtlas uses your location to show live tracking to dispatchers.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>ConvoyAtlas gebruikt je locatie op de achtergrond om je positie up-to-date te houden tijdens een rit.</string>
+	<string>ConvoyAtlas uses your location in the background to keep your position up to date during a trip.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>ConvoyAtlas gebruikt je locatie op de achtergrond om je positie up-to-date te houden tijdens een rit.</string>
+	<string>ConvoyAtlas uses your location in the background to keep your position up to date during a trip.</string>
 </dict>
 </plist>
