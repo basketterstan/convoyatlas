@@ -233,7 +233,7 @@ export default function PlanbordPage() {
                             <div className="space-y-1.5">
                               {dayTrips.map(r => <TripCard key={r.id} r={r} />)}
                               <Link
-                                href={`/dashboard/ritten/nieuw`}
+                                href={`/dashboard/ritten/nieuw?driverId=${driver.id}&date=${day.toISOString().slice(0, 10)}`}
                                 className="flex items-center justify-center w-full py-1 text-[11px] text-slate-300 hover:text-blue-500 hover:bg-blue-50 rounded transition-colors border border-dashed border-slate-200 hover:border-blue-300"
                               >
                                 <Plus className="w-3 h-3" />

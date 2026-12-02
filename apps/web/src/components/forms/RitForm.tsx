@@ -10,9 +10,9 @@ import { createTrip, updateTrip, getClients, getTariffs, getRegisteredDrivers } 
 
 interface ExtraCost { description: string; amount: number }
 interface Stop { id: string; address: string; type: 'loading' | 'unloading'; status: 'pending' | 'arrived' | 'done' }
-interface Props { initial?: any }
+interface Props { initial?: any; preDriverId?: string; preDate?: string }
 
-export function RitForm({ initial }: Props) {
+export function RitForm({ initial, preDriverId, preDate }: Props) {
   const router = useRouter()
   const { profile } = useAuth()
   const { t } = useLang()
@@ -21,9 +21,9 @@ export function RitForm({ initial }: Props) {
   const [drivers, setDrivers] = useState<any[]>([])
   const [form, setForm] = useState({
     clientId: initial?.clientId ?? '', tariffId: initial?.tariffId ?? '',
-    driverId: initial?.driverId ?? '', startAddress: initial?.startAddress ?? '',
+    driverId: initial?.driverId ?? preDriverId ?? '', startAddress: initial?.startAddress ?? '',
     endAddress: initial?.endAddress ?? '',
-    startDate: initial?.startTime?.toDate ? initial.startTime.toDate().toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+    startDate: initial?.startTime?.toDate ? initial.startTime.toDate().toISOString().slice(0, 10) : (preDate ?? new Date().toISOString().slice(0, 10)),
     startTimeVal: initial?.startTime?.toDate ? initial.startTime.toDate().toISOString().slice(11, 16) : new Date().toTimeString().slice(0, 5),
     endDate: initial?.endTime?.toDate ? initial.endTime.toDate().toISOString().slice(0, 10) : '',
     endTimeVal: initial?.endTime?.toDate ? initial.endTime.toDate().toISOString().slice(11, 16) : '',
