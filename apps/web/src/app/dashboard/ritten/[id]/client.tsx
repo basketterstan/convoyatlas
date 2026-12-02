@@ -13,7 +13,9 @@ import { storage } from '@/lib/firebase'
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { RitForm } from '@/components/forms/RitForm'
 import { formatDate } from '@/lib/format'
-import { MapTracker } from '@/components/driver/MapTracker'
+import dynamic from 'next/dynamic'
+
+const MapTracker = dynamic(() => import('@/components/driver/MapTracker').then(m => m.MapTracker), { ssr: false })
 
 type StopStatus = 'pending' | 'arrived' | 'done'
 interface Stop {
