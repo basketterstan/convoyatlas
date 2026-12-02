@@ -23,8 +23,10 @@ export function RitForm({ initial }: Props) {
     clientId: initial?.clientId ?? '', tariffId: initial?.tariffId ?? '',
     driverId: initial?.driverId ?? '', startAddress: initial?.startAddress ?? '',
     endAddress: initial?.endAddress ?? '',
-    startTime: initial?.startTime?.toDate ? initial.startTime.toDate().toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16),
-    endTime: initial?.endTime?.toDate ? initial.endTime.toDate().toISOString().slice(0, 16) : '',
+    startDate: initial?.startTime?.toDate ? initial.startTime.toDate().toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
+    startTimeVal: initial?.startTime?.toDate ? initial.startTime.toDate().toISOString().slice(11, 16) : new Date().toTimeString().slice(0, 5),
+    endDate: initial?.endTime?.toDate ? initial.endTime.toDate().toISOString().slice(0, 10) : '',
+    endTimeVal: initial?.endTime?.toDate ? initial.endTime.toDate().toISOString().slice(11, 16) : '',
     distanceKm: initial?.distanceKm ?? '', durationMinutes: initial?.durationMinutes ?? '',
     loadingStops: initial?.loadingStops ?? 0, unloadingStops: initial?.unloadingStops ?? 0,
     fuelSurcharge: initial?.fuelSurcharge ?? false, notes: initial?.notes ?? '',
@@ -46,13 +48,18 @@ export function RitForm({ initial }: Props) {
   function update(key: string, value: any) {
     setForm(f => {
       const next = { ...f, [key]: value }
-      if ((key === 'startTime' || key === 'endTime') && next.startTime && next.endTime) {
-        const mins = Math.round((new Date(next.endTime).getTime() - new Date(next.startTime).getTime()) / 60000)
+      const startStr = `${next.startDate}T${next.startTimeVal}`
+      const endStr = next.endDate && next.endTimeVal ? `${next.endDate}T${next.endTimeVal}` : ''
+      if (endStr) {
+        const mins = Math.round((new Date(endStr).getTime() - new Date(startStr).getTime()) / 60000)
         if (mins > 0) next.durationMinutes = mins
       }
       return next
     })
   }
+
+  function combinedStart() { return `${form.startDate}T${form.startTimeVal}` }
+  function combinedEnd() { return form.endDate && form.endTimeVal ? `${form.endDate}T${form.endTimeVal}` : '' }
 
   const km = Number(form.distanceKm) || 0
   const mins = Number(form.durationMinutes) || 0
@@ -74,8 +81,8 @@ export function RitForm({ initial }: Props) {
       clientId: form.clientId, clientName, tariffId: form.tariffId, tariff: tariffSnap,
       driverId: form.driverId, driverName,
       startAddress: form.startAddress || null, endAddress: form.endAddress || null,
-      startTime: Timestamp.fromDate(new Date(form.startTime)),
-      endTime: form.endTime ? Timestamp.fromDate(new Date(form.endTime)) : null,
+      startTime: Timestamp.fromDate(new Date(combinedStart())),
+      endTime: combinedEnd() ? Timestamp.fromDate(new Date(combinedEnd())) : null,
       distanceKm: form.distanceKm !== '' ? Number(form.distanceKm) : null,
       durationMinutes: form.durationMinutes !== '' ? Number(form.durationMinutes) : null,
       loadingStops: Number(form.loadingStops), unloadingStops: Number(form.unloadingStops),
@@ -115,9 +122,21 @@ export function RitForm({ initial }: Props) {
         {sel(t('driver'), 'driverId', drivers.map(d => ({ value: d.id, label: d.fullName })), true)}
         {sel(t('status'), 'status', statusOptions)}
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{t('departureTime')} *</label><input type="datetime-local" value={form.startTime} onChange={e => update('startTime', e.target.value)} required className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
-        <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{t('arrivalTime')}</label><input type="datetime-local" value={form.endTime} onChange={e => update('endTime', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+      {/* Departure */}
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('departureTime')} *</label>
+        <div className="grid grid-cols-2 gap-2">
+          <input type="date" value={form.startDate} onChange={e => update('startDate', e.target.value)} required className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="time" value={form.startTimeVal} onChange={e => update('startTimeVal', e.target.value)} required className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+      </div>
+      {/* Arrival */}
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('arrivalTime')}</label>
+        <div className="grid grid-cols-2 gap-2">
+          <input type="date" value={form.endDate} onChange={e => update('endDate', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="time" value={form.endTimeVal} onChange={e => update('endTimeVal', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
       </div>
       <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{t('departureAddress')}</label><input type="text" value={form.startAddress} onChange={e => update('startAddress', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
       <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{t('destinationAddress')}</label><input type="text" value={form.endAddress} onChange={e => update('endAddress', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
