@@ -2,27 +2,39 @@
 
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Plus, Calendar } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Calendar, Truck } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { getTripsByDateRange, getRegisteredDrivers } from '@/lib/firestore'
 
-const statusCls: Record<string, string> = {
-  in_progress: 'border-l-yellow-400 bg-yellow-50',
-  completed: 'border-l-green-400 bg-green-50',
-  invoiced: 'border-l-blue-400 bg-blue-50',
+const statusBorder: Record<string, string> = {
+  planned:     'border-l-slate-300',
+  in_progress: 'border-l-yellow-400',
+  completed:   'border-l-green-400',
+  invoiced:    'border-l-blue-400',
+}
+const statusBg: Record<string, string> = {
+  planned:     'bg-white',
+  in_progress: 'bg-yellow-50',
+  completed:   'bg-green-50',
+  invoiced:    'bg-blue-50',
 }
 const statusDot: Record<string, string> = {
+  planned:     'bg-slate-300',
   in_progress: 'bg-yellow-400',
-  completed: 'bg-green-400',
-  invoiced: 'bg-blue-400',
+  completed:   'bg-green-400',
+  invoiced:    'bg-blue-400',
 }
+
+const DRIVER_COLORS = [
+  'bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-orange-500',
+  'bg-pink-500', 'bg-cyan-500', 'bg-amber-500', 'bg-rose-500',
+]
 
 function getMonday(d: Date) {
   const copy = new Date(d)
   const day = copy.getDay()
-  const diff = (day === 0 ? -6 : 1 - day)
-  copy.setDate(copy.getDate() + diff)
+  copy.setDate(copy.getDate() + (day === 0 ? -6 : 1 - day))
   copy.setHours(0, 0, 0, 0)
   return copy
 }
@@ -33,16 +45,22 @@ function addDays(d: Date, n: number) {
   return copy
 }
 
+function isSameDay(a: Date, b: Date) {
+  return a.getDate() === b.getDate() && a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()
+}
+
 export default function PlanbordPage() {
   const { profile } = useAuth()
   const { t, lang } = useLang()
   const [weekStart, setWeekStart] = useState(() => getMonday(new Date()))
   const [trips, setTrips] = useState<any[]>([])
   const [drivers, setDrivers] = useState<any[]>([])
-  const [selectedDriver, setSelectedDriver] = useState('')
   const [loading, setLoading] = useState(true)
+  const [view, setView] = useState<'grid' | 'week'>('grid')
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+  const locale = lang === 'nl' ? 'nl-NL' : lang === 'fr' ? 'fr-FR' : 'en-GB'
+  const lbl = (nl: string, fr: string, en: string) => lang === 'nl' ? nl : lang === 'fr' ? fr : en
 
   const load = useCallback(async () => {
     if (!profile?.companyId) return
@@ -60,105 +78,198 @@ export default function PlanbordPage() {
 
   useEffect(() => { load() }, [load])
 
-  const locale = lang === 'nl' ? 'nl-NL' : lang === 'fr' ? 'fr-FR' : 'en-GB'
+  const weekLabel = `${weekStart.toLocaleDateString(locale, { day: 'numeric', month: 'short' })} – ${addDays(weekStart, 6).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}`
 
-  function formatDayHeader(d: Date) {
-    return d.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })
-  }
-
-  function isToday(d: Date) {
-    const now = new Date()
-    return d.getDate() === now.getDate() && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
-  }
-
-  function tripsForDay(d: Date) {
+  function tripsFor(driverId: string, day: Date) {
     return trips.filter(r => {
       const dt = r.startTime?.toDate ? r.startTime.toDate() : r.startTime ? new Date(r.startTime) : null
-      if (!dt) return false
-      if (selectedDriver && r.driverId !== selectedDriver) return false
-      return dt.getDate() === d.getDate() && dt.getMonth() === d.getMonth() && dt.getFullYear() === d.getFullYear()
+      return dt && r.driverId === driverId && isSameDay(dt, day)
     })
   }
 
-  const weekLabel = `${weekStart.toLocaleDateString(locale, { day: 'numeric', month: 'short' })} – ${addDays(weekStart, 6).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}`
+  function tripsForDay(day: Date) {
+    return trips.filter(r => {
+      const dt = r.startTime?.toDate ? r.startTime.toDate() : r.startTime ? new Date(r.startTime) : null
+      return dt && isSameDay(dt, day)
+    })
+  }
+
+  function TripCard({ r }: { r: any }) {
+    const startTime = r.startTime?.toDate ? r.startTime.toDate() : null
+    const border = statusBorder[r.status] ?? statusBorder.planned
+    const bg = statusBg[r.status] ?? statusBg.planned
+    const dot = statusDot[r.status] ?? statusDot.planned
+    return (
+      <Link
+        href={`/dashboard/ritten/${r.id}`}
+        className={`block border-l-4 rounded-r-lg px-2 py-1.5 hover:shadow-sm transition-shadow text-left ${border} ${bg}`}
+      >
+        <div className="flex items-start justify-between gap-1">
+          <span className="text-xs font-semibold text-slate-800 leading-tight truncate">{r.clientName ?? '—'}</span>
+          <span className={`flex-shrink-0 w-2 h-2 rounded-full mt-0.5 ${dot}`} />
+        </div>
+        {startTime && (
+          <div className="text-[11px] text-slate-500 mt-0.5">
+            {startTime.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
+            {r.distanceKm ? ` · ${r.distanceKm} km` : ''}
+          </div>
+        )}
+        {r.stops?.length > 0 && (
+          <div className="text-[11px] text-slate-400 mt-0.5">{r.stops.length} {lbl('stops', 'arrêts', 'stops')}</div>
+        )}
+      </Link>
+    )
+  }
 
   return (
-    <div className="p-6 h-full flex flex-col">
+    <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between mb-5 flex-shrink-0">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white flex-shrink-0 gap-3 flex-wrap">
         <div className="flex items-center gap-3">
-          <Calendar className="w-6 h-6 text-blue-600" />
-          <h1 className="text-2xl font-bold text-slate-900">{t('planningTitle')}</h1>
+          <Calendar className="w-5 h-5 text-blue-600" />
+          <h1 className="text-xl font-bold text-slate-900">{t('planningTitle')}</h1>
         </div>
-        <div className="flex items-center gap-3">
-          {drivers.length > 0 && (
-            <select value={selectedDriver} onChange={e => setSelectedDriver(e.target.value)} className="text-sm border border-slate-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="">{t('allDrivers')}</option>
-              {drivers.map(d => <option key={d.id} value={d.id}>{d.fullName}</option>)}
-            </select>
-          )}
+
+        <div className="flex items-center gap-2 flex-wrap">
+          {/* View toggle */}
+          <div className="flex border border-slate-200 rounded-lg overflow-hidden text-xs font-medium">
+            <button
+              onClick={() => setView('grid')}
+              className={`px-3 py-1.5 transition-colors ${view === 'grid' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+            >
+              <Truck className="w-3.5 h-3.5 inline mr-1" />
+              {lbl('Per chauffeur', 'Par chauffeur', 'Per driver')}
+            </button>
+            <button
+              onClick={() => setView('week')}
+              className={`px-3 py-1.5 transition-colors ${view === 'week' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+            >
+              <Calendar className="w-3.5 h-3.5 inline mr-1" />
+              {lbl('Per dag', 'Par jour', 'Per day')}
+            </button>
+          </div>
+
+          {/* Week nav */}
           <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-1 py-1">
-            <button onClick={() => setWeekStart(w => addDays(w, -7))} className="p-1.5 rounded hover:bg-slate-100 transition-colors" title={t('prevWeek')}>
+            <button onClick={() => setWeekStart(w => addDays(w, -7))} className="p-1.5 rounded hover:bg-slate-100">
               <ChevronLeft className="w-4 h-4 text-slate-600" />
             </button>
-            <span className="px-2 text-sm font-medium text-slate-700 min-w-48 text-center">{weekLabel}</span>
-            <button onClick={() => setWeekStart(w => addDays(w, 7))} className="p-1.5 rounded hover:bg-slate-100 transition-colors" title={t('nextWeek')}>
+            <span className="px-2 text-sm font-medium text-slate-700 min-w-44 text-center">{weekLabel}</span>
+            <button onClick={() => setWeekStart(w => addDays(w, 7))} className="p-1.5 rounded hover:bg-slate-100">
               <ChevronRight className="w-4 h-4 text-slate-600" />
             </button>
           </div>
-          <button onClick={() => setWeekStart(getMonday(new Date()))} className="text-sm px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors text-slate-600">
-            {t('today')}
+          <button onClick={() => setWeekStart(getMonday(new Date()))} className="text-sm px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-50 text-slate-600">
+            {lbl('Vandaag', "Aujourd'hui", 'Today')}
           </button>
-          <Link href="/dashboard/ritten/nieuw" className="inline-flex items-center gap-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg transition-colors">
+          <Link href="/dashboard/ritten/nieuw" className="inline-flex items-center gap-1.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg">
             <Plus className="w-4 h-4" />{t('newTrip')}
           </Link>
         </div>
       </div>
 
-      {/* Board */}
       {loading ? (
-        <div className="text-slate-400 text-sm">{t('loading')}</div>
+        <div className="p-8 text-slate-400 text-sm">{t('loading')}</div>
+      ) : view === 'grid' ? (
+        /* ── GRID VIEW: drivers × days ──────────────────────────────── */
+        <div className="flex-1 overflow-auto">
+          <table className="w-full border-collapse min-w-[700px]">
+            <thead className="sticky top-0 z-10 bg-white">
+              <tr>
+                <th className="w-36 min-w-[9rem] border-b border-r border-slate-200 px-3 py-2.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide bg-slate-50">
+                  {lbl('Chauffeur', 'Chauffeur', 'Driver')}
+                </th>
+                {days.map(day => {
+                  const today = isSameDay(day, new Date())
+                  return (
+                    <th key={day.toISOString()} className={`border-b border-r border-slate-200 px-2 py-2.5 text-center min-w-[120px] ${today ? 'bg-blue-50' : 'bg-slate-50'}`}>
+                      <div className={`text-xs font-bold uppercase tracking-wide ${today ? 'text-blue-600' : 'text-slate-500'}`}>
+                        {day.toLocaleDateString(locale, { weekday: 'short' })}
+                      </div>
+                      <div className={`text-sm font-semibold mt-0.5 ${today ? 'text-blue-700' : 'text-slate-700'}`}>
+                        {day.toLocaleDateString(locale, { day: 'numeric', month: 'short' })}
+                      </div>
+                    </th>
+                  )
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {drivers.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="text-center py-16 text-slate-400 text-sm">
+                    {lbl('Geen chauffeurs gevonden', 'Aucun chauffeur trouvé', 'No drivers found')}
+                  </td>
+                </tr>
+              ) : (
+                drivers.map((driver, idx) => {
+                  const color = DRIVER_COLORS[idx % DRIVER_COLORS.length]
+                  const initials = driver.fullName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2)
+                  const driverTrips = trips.filter(r => r.driverId === driver.id)
+
+                  return (
+                    <tr key={driver.id} className="border-b border-slate-100 hover:bg-slate-50/50">
+                      {/* Driver cell */}
+                      <td className="border-r border-slate-200 px-3 py-3 align-top bg-white sticky left-0 z-[1]">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-7 h-7 ${color} rounded-full flex items-center justify-center flex-shrink-0`}>
+                            <span className="text-white text-[10px] font-bold">{initials}</span>
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-slate-800 leading-tight truncate">{driver.fullName}</p>
+                            <p className="text-[10px] text-slate-400 mt-0.5">
+                              {driverTrips.length} {lbl('ritten', 'trajets', 'trips')}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Day cells */}
+                      {days.map(day => {
+                        const dayTrips = tripsFor(driver.id, day)
+                        const today = isSameDay(day, new Date())
+                        return (
+                          <td key={day.toISOString()} className={`border-r border-slate-200 px-2 py-2 align-top min-w-[120px] ${today ? 'bg-blue-50/30' : ''}`}>
+                            <div className="space-y-1.5">
+                              {dayTrips.map(r => <TripCard key={r.id} r={r} />)}
+                              <Link
+                                href={`/dashboard/ritten/nieuw`}
+                                className="flex items-center justify-center w-full py-1 text-[11px] text-slate-300 hover:text-blue-500 hover:bg-blue-50 rounded transition-colors border border-dashed border-slate-200 hover:border-blue-300"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </Link>
+                            </div>
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       ) : (
-        <div className="flex gap-3 flex-1 overflow-x-auto pb-2">
+        /* ── WEEK VIEW: days as columns ─────────────────────────────── */
+        <div className="flex gap-3 flex-1 overflow-x-auto p-4">
           {days.map(day => {
             const dayTrips = tripsForDay(day)
-            const today = isToday(day)
+            const today = isSameDay(day, new Date())
             return (
-              <div key={day.toISOString()} className="flex flex-col flex-shrink-0 w-48 min-w-0">
-                {/* Day header */}
+              <div key={day.toISOString()} className="flex flex-col flex-shrink-0 w-44">
                 <div className={`text-center px-2 py-2 rounded-t-lg text-xs font-semibold uppercase tracking-wide mb-2 ${today ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
-                  {formatDayHeader(day)}
+                  {day.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })}
                 </div>
-                {/* Trip cards */}
                 <div className="flex-1 space-y-2">
                   {dayTrips.length === 0 ? (
                     <div className="text-xs text-slate-300 text-center py-4">{t('noTripsDay')}</div>
                   ) : (
-                    dayTrips.map(r => {
-                      const startTime = r.startTime?.toDate ? r.startTime.toDate() : null
-                      const cls = statusCls[r.status] ?? 'border-l-slate-300 bg-slate-50'
-                      const dot = statusDot[r.status] ?? 'bg-slate-300'
-                      return (
-                        <Link key={r.id} href={`/dashboard/ritten/${r.id}`} className={`block border-l-4 rounded-r-lg p-2.5 hover:shadow-sm transition-shadow cursor-pointer ${cls}`}>
-                          <div className="flex items-start justify-between gap-1">
-                            <span className="text-xs font-semibold text-slate-800 leading-tight">{r.clientName ?? '—'}</span>
-                            <span className={`flex-shrink-0 w-2 h-2 rounded-full mt-0.5 ${dot}`} />
-                          </div>
-                          {startTime && (
-                            <div className="text-xs text-slate-500 mt-0.5">
-                              {startTime.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
-                            </div>
-                          )}
-                          {r.driverName && <div className="text-xs text-slate-500 mt-0.5 truncate">{r.driverName}</div>}
-                          {(r.startAddress || r.endAddress) && (
-                            <div className="text-xs text-slate-400 mt-1 truncate">
-                              {[r.startAddress, r.endAddress].filter(Boolean).join(' → ')}
-                            </div>
-                          )}
-                          {r.distanceKm && <div className="text-xs text-slate-400 mt-0.5">{r.distanceKm} km</div>}
-                        </Link>
-                      )
-                    })
+                    dayTrips.map(r => (
+                      <div key={r.id}>
+                        <TripCard r={r} />
+                        {r.driverName && <p className="text-[10px] text-slate-400 mt-0.5 pl-2">{r.driverName}</p>}
+                      </div>
+                    ))
                   )}
                 </div>
               </div>
