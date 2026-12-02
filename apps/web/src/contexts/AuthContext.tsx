@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { onAuthStateChanged, type User } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
-import { getProfile } from '@/lib/firestore'
+import { getProfile, getInvitation, markInvitationRegistered } from '@/lib/firestore'
 
 interface Profile {
   id: string
@@ -53,6 +53,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const p = prof as Profile
             setProfile(p)
             saveProfileCache(u.uid, p)
+            // Self-heal: if a driver profile exists but the invitation is still 'pending',
+            // mark it registered so they appear correctly on the admin drivers page.
+            if (p.role === 'driver' && u.email) {
+              const inv = await getInvitation(u.email.toLowerCase())
+              if (inv?.status === 'pending') {
+                markInvitationRegistered(u.email.toLowerCase(), u.uid, p.fullName, p.companyId).catch(() => {})
+              }
+            }
           } else {
             // Profile doesn't exist in Firestore — check localStorage
             const cached = loadProfileCache(u.uid)

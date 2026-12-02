@@ -224,6 +224,13 @@ export async function getDrivers(companyId: string) {
   return snap.docs.map(d => ({ id: d.id, ...d.data() }))
 }
 
+export async function getProfileByEmail(email: string) {
+  const snap = await getDocs(query(collection(db, 'users'), where('email', '==', email.toLowerCase())))
+  if (snap.empty) return null
+  const d = snap.docs[0]
+  return { id: d.id, ...d.data() }
+}
+
 // ─── Invitations ─────────────────────────────────────────────────────────────
 
 export async function createInvitation(email: string, companyId: string) {
