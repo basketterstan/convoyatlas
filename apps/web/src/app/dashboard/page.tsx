@@ -145,7 +145,7 @@ function DriverDashboard() {
             <div className="w-3 h-3 bg-yellow-400 rounded-full animate-pulse" />
             <div>
               <div className="font-semibold text-yellow-900">
-                {lang === 'nl' ? 'Rit onderweg' : 'Trip in progress'}
+                {t('tripInProgress')}
               </div>
               <div className="text-sm text-yellow-700">{activeTrip.clientName ?? '—'}</div>
             </div>
@@ -163,7 +163,7 @@ function DriverDashboard() {
         <div className="bg-white rounded-xl border border-slate-200 p-5">
           <div className="inline-flex p-2.5 rounded-lg bg-blue-50 text-blue-600 mb-3"><Route className="w-5 h-5" /></div>
           <div className="text-2xl font-bold text-slate-900">{trips.length}</div>
-          <div className="text-sm text-slate-500 mt-0.5">{lang === 'nl' ? 'Totaal ritten' : 'Total trips'}</div>
+          <div className="text-sm text-slate-500 mt-0.5">{t('totalTrips')}</div>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-5">
           <div className="inline-flex p-2.5 rounded-lg bg-green-50 text-green-600 mb-3"><TrendingUp className="w-5 h-5" /></div>
@@ -173,7 +173,7 @@ function DriverDashboard() {
         <div className="bg-white rounded-xl border border-slate-200 p-5">
           <div className="inline-flex p-2.5 rounded-lg bg-emerald-50 text-emerald-600 mb-3"><CheckCircle className="w-5 h-5" /></div>
           <div className="text-2xl font-bold text-slate-900">{completedTrips.length}</div>
-          <div className="text-sm text-slate-500 mt-0.5">{lang === 'nl' ? 'Voltooide ritten' : 'Completed trips'}</div>
+          <div className="text-sm text-slate-500 mt-0.5">{t('completedTrips')}</div>
         </div>
       </div>
 

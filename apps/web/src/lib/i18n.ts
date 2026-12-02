@@ -156,11 +156,51 @@ export const translations = {
     invoicePrefix: 'Invoice prefix',
     defaultVat: 'Default VAT rate (%)',
     saveSettings: 'Save',
+    settingsSaved: 'Settings saved!',
+    companyDetails: 'Company details',
+    invoiceSettings: 'Invoicing',
+    invoicePrefixExample: 'e.g. F → F2026-0001',
 
     // Company form
     companyNameLabel: 'Company name',
     postalCode: 'Postal code',
     language: 'Language',
+
+    // Auth extras
+    emailRequired: 'Please enter your email address.',
+    resetError: 'Could not send reset email.',
+    forgotPassword: 'Forgot password?',
+    resetSentPrefix: 'Reset link sent to',
+    sending: 'Sending...',
+
+    // Dashboard driver
+    tripInProgress: 'Trip in progress',
+    totalTrips: 'Total trips',
+    completedTrips: 'Completed trips',
+
+    // Trips (driver view)
+    myTrips: 'My Trips',
+    tripOverview: 'Trip overview',
+    startLogging: 'Start logging your first trip.',
+    kmThisMonth: 'Km this month',
+    totalDriveTime: 'Total drive time',
+
+    // Driver detail page
+    backToDrivers: 'Back to drivers',
+    driverNotFound: 'Driver not found.',
+    allTrips: 'All trips',
+    hoursDriver: 'Hours driven',
+    revenue: 'Revenue',
+    avgPerTrip: 'Avg. per trip',
+
+    // Invoice payment section
+    paymentInfo: 'Payment information',
+    structuredRef: 'Structured reference',
+    payBefore: 'Please pay before',
+
+    // Generic form
+    select: 'Select...',
+    tripLabel: 'Trip',
   },
   nl: {
     // Sidebar
@@ -319,11 +359,51 @@ export const translations = {
     invoicePrefix: 'Factuurprefix',
     defaultVat: 'Standaard BTW (%)',
     saveSettings: 'Opslaan',
+    settingsSaved: 'Instellingen opgeslagen!',
+    companyDetails: 'Bedrijfsgegevens',
+    invoiceSettings: 'Facturatie',
+    invoicePrefixExample: 'Bijv. F → F2026-0001',
 
     // Company form
     companyNameLabel: 'Bedrijfsnaam',
     postalCode: 'Postcode',
     language: 'Taal',
+
+    // Auth extras
+    emailRequired: 'Vul je e-mailadres in.',
+    resetError: 'Kon geen reset-mail sturen.',
+    forgotPassword: 'Wachtwoord vergeten?',
+    resetSentPrefix: 'Reset link verstuurd naar',
+    sending: 'Versturen...',
+
+    // Dashboard driver
+    tripInProgress: 'Rit onderweg',
+    totalTrips: 'Totaal ritten',
+    completedTrips: 'Voltooide ritten',
+
+    // Trips (driver view)
+    myTrips: 'Mijn ritten',
+    tripOverview: 'Ritoverzicht',
+    startLogging: 'Begin je eerste rit te registreren.',
+    kmThisMonth: 'Km deze maand',
+    totalDriveTime: 'Totale rijtijd',
+
+    // Driver detail page
+    backToDrivers: 'Terug naar chauffeurs',
+    driverNotFound: 'Chauffeur niet gevonden.',
+    allTrips: 'Alle ritten',
+    hoursDriver: 'Uren gereden',
+    revenue: 'Omzet',
+    avgPerTrip: 'Gem. per rit',
+
+    // Invoice payment section
+    paymentInfo: 'Betalingsinformatie',
+    structuredRef: 'Gestructureerde mededeling',
+    payBefore: 'Gelieve te betalen voor',
+
+    // Generic form
+    select: 'Selecteer...',
+    tripLabel: 'Rit',
   },
 } as const
 

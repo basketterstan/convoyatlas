@@ -4,13 +4,15 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Timestamp } from 'firebase/firestore'
 import { useAuth } from '@/contexts/AuthContext'
-import { createTrip, updateTrip, getClients, getTariffs, getDrivers } from '@/lib/firestore'
+import { useLang } from '@/contexts/LanguageContext'
+import { createTrip, updateTrip, getClients, getTariffs, getRegisteredDrivers } from '@/lib/firestore'
 
 interface Props { initial?: any }
 
 export function RitForm({ initial }: Props) {
   const router = useRouter()
   const { profile } = useAuth()
+  const { t } = useLang()
   const [clients, setClients] = useState<any[]>([])
   const [tariffs, setTariffs] = useState<any[]>([])
   const [drivers, setDrivers] = useState<any[]>([])
@@ -30,11 +32,11 @@ export function RitForm({ initial }: Props) {
 
   useEffect(() => {
     if (!profile?.companyId) return
-    Promise.all([getClients(profile.companyId), getTariffs(profile.companyId), getDrivers(profile.companyId)])
-      .then(([c, t, d]) => { setClients(c); setTariffs(t); setDrivers(d) })
+    Promise.all([getClients(profile.companyId), getTariffs(profile.companyId), getRegisteredDrivers(profile.companyId)])
+      .then(([c, tar, d]) => { setClients(c); setTariffs(tar); setDrivers(d) })
   }, [profile?.companyId])
 
-  const selectedTariff = tariffs.find(t => t.id === form.tariffId)
+  const selectedTariff = tariffs.find(tar => tar.id === form.tariffId)
 
   function update(key: string, value: any) {
     setForm(f => {
@@ -49,9 +51,9 @@ export function RitForm({ initial }: Props) {
 
   const km = Number(form.distanceKm) || 0
   const mins = Number(form.durationMinutes) || 0
-  const t = selectedTariff
-  const sub = t ? km * t.pricePerKm + (mins / 60) * t.hourlyRate + Number(form.loadingStops) * t.loadingSurcharge + Number(form.unloadingStops) * t.unloadingSurcharge + (form.fuelSurcharge ? t.fuelSurcharge : 0) : 0
-  const vatAmt = sub * ((t?.vatRate ?? 21) / 100)
+  const tar = selectedTariff
+  const sub = tar ? km * tar.pricePerKm + (mins / 60) * tar.hourlyRate + Number(form.loadingStops) * tar.loadingSurcharge + Number(form.unloadingStops) * tar.unloadingSurcharge + (form.fuelSurcharge ? tar.fuelSurcharge : 0) : 0
+  const vatAmt = sub * ((tar?.vatRate ?? 21) / 100)
   const total = sub + vatAmt
 
   async function handleSubmit(e: React.FormEvent) {
@@ -61,7 +63,7 @@ export function RitForm({ initial }: Props) {
     setError('')
     const clientName = clients.find(c => c.id === form.clientId)?.name ?? ''
     const driverName = drivers.find(d => d.id === form.driverId)?.fullName ?? ''
-    const tariffSnap = t ? { pricePerKm: t.pricePerKm, hourlyRate: t.hourlyRate, loadingSurcharge: t.loadingSurcharge, unloadingSurcharge: t.unloadingSurcharge, fuelSurcharge: t.fuelSurcharge, vatRate: t.vatRate } : null
+    const tariffSnap = tar ? { pricePerKm: tar.pricePerKm, hourlyRate: tar.hourlyRate, loadingSurcharge: tar.loadingSurcharge, unloadingSurcharge: tar.unloadingSurcharge, fuelSurcharge: tar.fuelSurcharge, vatRate: tar.vatRate } : null
     const payload = {
       clientId: form.clientId, clientName, tariffId: form.tariffId, tariff: tariffSnap,
       driverId: form.driverId, driverName,
@@ -85,49 +87,58 @@ export function RitForm({ initial }: Props) {
     <div>
       <label className="block text-sm font-medium text-slate-700 mb-1.5">{label}{req ? ' *' : ''}</label>
       <select value={(form as any)[key]} onChange={e => update(key, e.target.value)} required={req} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-        <option value="">Selecteer...</option>
+        <option value="">{t('select')}</option>
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </div>
   )
 
+  const statusOptions = [
+    { value: 'completed', label: t('completed') },
+    { value: 'in_progress', label: t('inProgress') },
+    { value: 'invoiced', label: t('invoiced') },
+  ]
+
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {sel('Klant', 'clientId', clients.map(c => ({ value: c.id, label: c.name })), true)}
-        {sel('Tarief', 'tariffId', tariffs.map(t => ({ value: t.id, label: t.name })), true)}
-        {sel('Chauffeur', 'driverId', drivers.map(d => ({ value: d.id, label: d.fullName })), true)}
-        {sel('Status', 'status', [{ value: 'completed', label: 'Voltooid' }, { value: 'in_progress', label: 'Onderweg' }, { value: 'invoiced', label: 'Gefactureerd' }])}
+        {sel(t('client'), 'clientId', clients.map(c => ({ value: c.id, label: c.name })), true)}
+        {sel(t('selectRate'), 'tariffId', tariffs.map(t => ({ value: t.id, label: t.name })), true)}
+        {sel(t('driver'), 'driverId', drivers.map(d => ({ value: d.id, label: d.fullName })), true)}
+        {sel(t('status'), 'status', statusOptions)}
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Vertrektijd *</label><input type="datetime-local" value={form.startTime} onChange={e => update('startTime', e.target.value)} required className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
-        <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Aankomsttijd</label><input type="datetime-local" value={form.endTime} onChange={e => update('endTime', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+        <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{t('departureTime')} *</label><input type="datetime-local" value={form.startTime} onChange={e => update('startTime', e.target.value)} required className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+        <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{t('arrivalTime')}</label><input type="datetime-local" value={form.endTime} onChange={e => update('endTime', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
       </div>
-      <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Vertrekadres</label><input type="text" value={form.startAddress} onChange={e => update('startAddress', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
-      <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Bestemmingsadres</label><input type="text" value={form.endAddress} onChange={e => update('endAddress', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+      <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{t('departureAddress')}</label><input type="text" value={form.startAddress} onChange={e => update('startAddress', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+      <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{t('destinationAddress')}</label><input type="text" value={form.endAddress} onChange={e => update('endAddress', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
       <div className="grid grid-cols-2 gap-4">
-        {['distanceKm', 'durationMinutes', 'loadingStops', 'unloadingStops'].map((key, i) => (
-          <div key={key}><label className="block text-sm font-medium text-slate-700 mb-1.5">{['Afstand (km)', 'Duur (min)', 'Laadstops', 'Losstops'][i]}</label><input type="number" min="0" step={key === 'distanceKm' ? '0.1' : '1'} value={(form as any)[key]} onChange={e => update(key, e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+        {(['distanceKm', 'durationMinutes', 'loadingStops', 'unloadingStops'] as const).map((key, i) => (
+          <div key={key}><label className="block text-sm font-medium text-slate-700 mb-1.5">{[t('distanceKm'), t('durationMin'), t('loadingStops'), t('unloadingStops')][i]}</label><input type="number" min="0" step={key === 'distanceKm' ? '0.1' : '1'} value={(form as any)[key]} onChange={e => update(key, e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
         ))}
       </div>
-      <div className="flex items-center gap-3"><input id="fuel" type="checkbox" checked={form.fuelSurcharge} onChange={e => update('fuelSurcharge', e.target.checked)} className="w-4 h-4 rounded border-slate-300 text-blue-600" /><label htmlFor="fuel" className="text-sm text-slate-700">Brandstoftoeslag{t ? ` (€${t.fuelSurcharge})` : ''}</label></div>
-      <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Opmerkingen</label><textarea value={form.notes} onChange={e => update('notes', e.target.value)} rows={3} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" /></div>
+      <div className="flex items-center gap-3">
+        <input id="fuel" type="checkbox" checked={form.fuelSurcharge} onChange={e => update('fuelSurcharge', e.target.checked)} className="w-4 h-4 rounded border-slate-300 text-blue-600" />
+        <label htmlFor="fuel" className="text-sm text-slate-700">{t('fuelSurcharge')}{tar ? ` (€${tar.fuelSurcharge})` : ''}</label>
+      </div>
+      <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{t('notes')}</label><textarea value={form.notes} onChange={e => update('notes', e.target.value)} rows={3} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" /></div>
 
-      {t && sub > 0 && (
+      {tar && sub > 0 && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800 space-y-1">
-          <p className="font-semibold mb-2">Voorberekening</p>
-          {km > 0 && <div className="flex justify-between"><span>{km} km × €{t.pricePerKm}/km</span><span>€{(km * t.pricePerKm).toFixed(2)}</span></div>}
-          {mins > 0 && <div className="flex justify-between"><span>{(mins / 60).toFixed(2)}u × €{t.hourlyRate}/u</span><span>€{((mins / 60) * t.hourlyRate).toFixed(2)}</span></div>}
-          <div className="flex justify-between border-t border-blue-200 pt-1"><span>Subtotaal</span><span>€{sub.toFixed(2)}</span></div>
-          <div className="flex justify-between"><span>BTW {t.vatRate}%</span><span>€{vatAmt.toFixed(2)}</span></div>
-          <div className="flex justify-between font-bold"><span>Totaal</span><span>€{total.toFixed(2)}</span></div>
+          <p className="font-semibold mb-2">{t('estimate')}</p>
+          {km > 0 && <div className="flex justify-between"><span>{km} km × €{tar.pricePerKm}/km</span><span>€{(km * tar.pricePerKm).toFixed(2)}</span></div>}
+          {mins > 0 && <div className="flex justify-between"><span>{(mins / 60).toFixed(2)}u × €{tar.hourlyRate}/u</span><span>€{((mins / 60) * tar.hourlyRate).toFixed(2)}</span></div>}
+          <div className="flex justify-between border-t border-blue-200 pt-1"><span>{t('subtotal')}</span><span>€{sub.toFixed(2)}</span></div>
+          <div className="flex justify-between"><span>{t('vat')} {tar.vatRate}%</span><span>€{vatAmt.toFixed(2)}</span></div>
+          <div className="flex justify-between font-bold"><span>{t('total')}</span><span>€{total.toFixed(2)}</span></div>
         </div>
       )}
 
       {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>}
       <div className="flex gap-3 pt-2">
-        <button type="button" onClick={() => router.back()} className="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50">Annuleren</button>
-        <button type="submit" disabled={loading} className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 rounded-lg text-sm">{loading ? 'Opslaan...' : 'Rit opslaan'}</button>
+        <button type="button" onClick={() => router.back()} className="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50">{t('cancel')}</button>
+        <button type="submit" disabled={loading} className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 rounded-lg text-sm">{loading ? t('saving') : t('save')}</button>
       </div>
     </form>
   )

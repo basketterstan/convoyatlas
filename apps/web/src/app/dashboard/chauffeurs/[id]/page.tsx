@@ -53,9 +53,9 @@ export default function DriverDetailPage() {
     <div className="p-8">
       <Link href="/dashboard/chauffeurs" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-6">
         <ArrowLeft className="w-4 h-4" />
-        {lang === 'nl' ? 'Terug naar chauffeurs' : 'Back to drivers'}
+        {t('backToDrivers')}
       </Link>
-      <p className="text-slate-500">{lang === 'nl' ? 'Chauffeur niet gevonden.' : 'Driver not found.'}</p>
+      <p className="text-slate-500">{t('driverNotFound')}</p>
     </div>
   )
 
@@ -67,7 +67,7 @@ export default function DriverDetailPage() {
   const stats = [
     {
       icon: <Route className="w-5 h-5 text-blue-500" />,
-      label: lang === 'nl' ? 'Ritten' : 'Trips',
+      label: t('totalTrips'),
       value: trips.length.toString(),
     },
     {
@@ -77,22 +77,22 @@ export default function DriverDetailPage() {
     },
     {
       icon: <Clock className="w-5 h-5 text-violet-500" />,
-      label: lang === 'nl' ? 'Uren gereden' : 'Hours driven',
+      label: t('hoursDriver'),
       value: totalMins > 0 ? formatDuration(totalMins) : '—',
     },
     {
       icon: <TrendingUp className="w-5 h-5 text-emerald-500" />,
-      label: lang === 'nl' ? 'Omzet' : 'Revenue',
+      label: t('revenue'),
       value: totalRevenue > 0 ? formatCurrency(totalRevenue) : '—',
     },
     {
       icon: <CheckCircle2 className="w-5 h-5 text-green-500" />,
-      label: lang === 'nl' ? 'Voltooid' : 'Completed',
+      label: t('completedTrips'),
       value: `${completedCount} / ${trips.length}`,
     },
     {
       icon: <MapPin className="w-5 h-5 text-slate-400" />,
-      label: lang === 'nl' ? 'Gem. per rit' : 'Avg. per trip',
+      label: t('avgPerTrip'),
       value: trips.length > 0 ? `${Math.round(totalKm / trips.length)} km` : '—',
     },
   ]
@@ -101,7 +101,7 @@ export default function DriverDetailPage() {
     <div className="p-8">
       <Link href="/dashboard/chauffeurs" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 mb-6">
         <ArrowLeft className="w-4 h-4" />
-        {lang === 'nl' ? 'Terug naar chauffeurs' : 'Back to drivers'}
+        {t('backToDrivers')}
       </Link>
 
       <div className="flex items-center gap-4 mb-8">
@@ -123,9 +123,7 @@ export default function DriverDetailPage() {
         ))}
       </div>
 
-      <h2 className="text-lg font-semibold text-slate-800 mb-4">
-        {lang === 'nl' ? 'Alle ritten' : 'All trips'}
-      </h2>
+      <h2 className="text-lg font-semibold text-slate-800 mb-4">{t('allTrips')}</h2>
 
       {trips.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">

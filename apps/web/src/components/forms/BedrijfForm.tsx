@@ -2,10 +2,12 @@
 
 import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { useLang } from '@/contexts/LanguageContext'
 import { updateCompany } from '@/lib/firestore'
 
 export function BedrijfForm({ initial }: { initial?: any }) {
   const { profile } = useAuth()
+  const { t } = useLang()
   const [form, setForm] = useState({
     name: initial?.name ?? '', address: initial?.address ?? '',
     city: initial?.city ?? '', postalCode: initial?.postalCode ?? '',
@@ -26,28 +28,38 @@ export function BedrijfForm({ initial }: { initial?: any }) {
   }
 
   const f = (label: string, key: string, type = 'text') => (
-    <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{label}</label><input type={type} value={(form as any)[key]} onChange={e => { setForm(p => ({ ...p, [key]: e.target.value })); setSaved(false) }} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+    <div>
+      <label className="block text-sm font-medium text-slate-700 mb-1.5">{label}</label>
+      <input type={type} value={(form as any)[key]} onChange={e => { setForm(p => ({ ...p, [key]: e.target.value })); setSaved(false) }} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+    </div>
   )
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Bedrijfsgegevens</p>
-      {f('Bedrijfsnaam *', 'name')}
-      {f('Adres', 'address')}
-      <div className="grid grid-cols-2 gap-4">{f('Postcode', 'postalCode')}{f('Stad', 'city')}</div>
-      {f('Land', 'country')}
-      {f('BTW-nummer', 'vatNumber')}
+      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{t('companyDetails')}</p>
+      {f(`${t('companyNameLabel')} *`, 'name')}
+      {f(t('address'), 'address')}
+      <div className="grid grid-cols-2 gap-4">{f(t('postalCode'), 'postalCode')}{f(t('city'), 'city')}</div>
+      {f(t('country'), 'country')}
+      {f(t('vatNumber'), 'vatNumber')}
       {f('IBAN', 'iban')}
-      {f('Telefoon', 'phone', 'tel')}
-      {f('E-mail', 'email', 'email')}
+      {f(t('phone'), 'phone', 'tel')}
+      {f(t('email'), 'email', 'email')}
       <hr className="border-slate-200" />
-      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Facturatie</p>
+      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">{t('invoiceSettings')}</p>
       <div className="grid grid-cols-2 gap-4">
-        <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Factuurprefix</label><input type="text" value={form.invoicePrefix} onChange={e => { setForm(p => ({ ...p, invoicePrefix: e.target.value })); setSaved(false) }} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /><p className="text-xs text-slate-400 mt-1">Bijv. F → F2026-0001</p></div>
-        <div><label className="block text-sm font-medium text-slate-700 mb-1.5">Standaard BTW (%)</label><input type="number" min="0" max="100" value={form.defaultVatRate} onChange={e => { setForm(p => ({ ...p, defaultVatRate: Number(e.target.value) })); setSaved(false) }} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('invoicePrefix')}</label>
+          <input type="text" value={form.invoicePrefix} onChange={e => { setForm(p => ({ ...p, invoicePrefix: e.target.value })); setSaved(false) }} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <p className="text-xs text-slate-400 mt-1">{t('invoicePrefixExample')}</p>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('defaultVat')}</label>
+          <input type="number" min="0" max="100" value={form.defaultVatRate} onChange={e => { setForm(p => ({ ...p, defaultVatRate: Number(e.target.value) })); setSaved(false) }} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
       </div>
-      {saved && <div className="bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg px-4 py-3">Instellingen opgeslagen!</div>}
-      <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 rounded-lg text-sm">{loading ? 'Opslaan...' : 'Instellingen opslaan'}</button>
+      {saved && <div className="bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg px-4 py-3">{t('settingsSaved')}</div>}
+      <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 rounded-lg text-sm">{loading ? t('saving') : t('saveSettings')}</button>
     </form>
   )
 }

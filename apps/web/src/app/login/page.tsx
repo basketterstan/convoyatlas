@@ -25,13 +25,13 @@ export default function LoginPage() {
   }, [user, loading, router])
 
   async function handleReset() {
-    if (!email) { setError(t('emailRequired') ?? 'Vul je e-mailadres in'); return }
+    if (!email) { setError(t('emailRequired')); return }
     setResetLoading(true)
     try {
       await sendPasswordResetEmail(auth, email)
       setResetSent(true)
     } catch {
-      setError(t('resetError') ?? 'Kon geen reset-mail sturen.')
+      setError(t('resetError'))
     }
     setResetLoading(false)
   }
@@ -68,8 +68,8 @@ export default function LoginPage() {
               <input type="password" value={password} onChange={e => setPassword(e.target.value)} className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="••••••••" required />
             </div>
             {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>}
-            {resetSent && <div className="bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg px-4 py-3">Reset link verstuurd naar {email}.</div>}
-            <div className="text-right"><button type="button" onClick={handleReset} disabled={resetLoading} className="text-sm text-blue-600 hover:underline disabled:opacity-50">{resetLoading ? 'Versturen...' : 'Wachtwoord vergeten?'}</button></div>
+            {resetSent && <div className="bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg px-4 py-3">{t('resetSentPrefix')} {email}.</div>}
+            <div className="text-right"><button type="button" onClick={handleReset} disabled={resetLoading} className="text-sm text-blue-600 hover:underline disabled:opacity-50">{resetLoading ? t('sending') : t('forgotPassword')}</button></div>
             <button type="submit" disabled={submitting} className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 rounded-lg transition-colors">
               {submitting ? t('loggingIn') : t('loginBtn')}
             </button>
