@@ -328,3 +328,40 @@ export async function deleteVehicle(companyId: string, vehicleId: string) {
   await deleteDoc(doc(db, 'companies', companyId, 'vehicles', vehicleId))
 }
 
+// ─── Driver costs (expenses) ──────────────────────────────────────────────────
+
+export type CostType = 'tol' | 'parking' | 'brandstof' | 'overig'
+
+export async function getCostsByDriver(companyId: string, driverId: string, dateStr: string) {
+  const snap = await getDocs(
+    query(col(companyId, 'costs'), where('driverId', '==', driverId), where('date', '==', dateStr), orderBy('createdAt', 'desc'))
+  )
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+export async function createCost(companyId: string, data: DocumentData) {
+  const ref = await addDoc(col(companyId, 'costs'), { ...data, createdAt: Timestamp.now() })
+  return ref.id
+}
+
+export async function deleteCost(companyId: string, costId: string) {
+  await deleteDoc(doc(db, 'companies', companyId, 'costs', costId))
+}
+
+export async function getTripsByDriver(companyId: string, driverId: string, dateStr: string) {
+  const start = new Date(dateStr)
+  start.setHours(0, 0, 0, 0)
+  const end = new Date(dateStr)
+  end.setHours(23, 59, 59, 999)
+  const snap = await getDocs(
+    query(
+      col(companyId, 'trips'),
+      where('driverId', '==', driverId),
+      where('startTime', '>=', Timestamp.fromDate(start)),
+      where('startTime', '<=', Timestamp.fromDate(end)),
+      orderBy('startTime', 'asc'),
+    )
+  )
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+

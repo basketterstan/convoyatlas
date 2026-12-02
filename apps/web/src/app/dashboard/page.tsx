@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { getTrips, getDriverTrips, getInvoices } from '@/lib/firestore'
@@ -213,8 +214,16 @@ function DriverDashboard() {
 export default function DashboardPage() {
   const { profile, loading } = useAuth()
   const { t } = useLang()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (!loading && profile?.role === 'driver') {
+      router.replace('/dashboard/vandaag')
+    }
+  }, [loading, profile?.role, router])
 
   if (loading) return <div className="p-8 text-slate-400">{t('loading')}</div>
+  if (profile?.role === 'driver') return null
 
-  return profile?.role === 'driver' ? <DriverDashboard /> : <AdminDashboard />
+  return <AdminDashboard />
 }
