@@ -71,18 +71,15 @@ export function Sidebar() {
 
       <div className="px-3 py-4 border-t border-slate-800 space-y-1">
         <div className="flex items-center gap-1 px-3 py-2">
-          <button
-            onClick={() => setLang('en')}
-            className={`flex-1 py-1 rounded text-xs font-medium transition-colors ${lang === 'en' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
-          >
-            EN
-          </button>
-          <button
-            onClick={() => setLang('nl')}
-            className={`flex-1 py-1 rounded text-xs font-medium transition-colors ${lang === 'nl' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
-          >
-            NL
-          </button>
+          {(['en', 'nl', 'fr'] as const).map(l => (
+            <button
+              key={l}
+              onClick={() => setLang(l)}
+              className={`flex-1 py-1 rounded text-xs font-medium transition-colors ${lang === l ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}
+            >
+              {l.toUpperCase()}
+            </button>
+          ))}
         </div>
         <Link href="/dashboard/instellingen" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
           <UserCircle className="w-5 h-5" />

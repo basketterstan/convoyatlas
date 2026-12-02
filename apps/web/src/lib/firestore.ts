@@ -163,6 +163,47 @@ export async function updateInvoice(companyId: string, invoiceId: string, data: 
   await updateDoc(doc(db, 'companies', companyId, 'invoices', invoiceId), data)
 }
 
+export async function createCreditNote(companyId: string, originalInvoiceId: string, company: DocumentData) {
+  // Get original invoice + items
+  const [invSnap, itemsSnap, compSnap] = await Promise.all([
+    getDoc(doc(db, 'companies', companyId, 'invoices', originalInvoiceId)),
+    getDocs(collection(db, 'companies', companyId, 'invoices', originalInvoiceId, 'items')),
+    getDoc(doc(db, 'companies', companyId)),
+  ])
+  if (!invSnap.exists()) throw new Error('Invoice not found')
+  const inv = invSnap.data()
+  const seq: number = (compSnap.data()?.invoiceSequence ?? 1)
+  const prefix = compSnap.data()?.invoicePrefix ?? 'CN'
+  const creditNumber = `${prefix}N-${new Date().getFullYear()}-${String(seq).padStart(4, '0')}`
+
+  const creditRef = await addDoc(col(companyId, 'invoices'), {
+    invoiceNumber: creditNumber,
+    type: 'credit_note',
+    creditNoteFor: originalInvoiceId,
+    clientId: inv.clientId,
+    clientName: inv.clientName,
+    issueDate: Timestamp.now(),
+    dueDate: Timestamp.now(),
+    subtotal: -(inv.subtotal ?? 0),
+    vatAmount: -(inv.vatAmount ?? 0),
+    total: -(inv.total ?? 0),
+    status: 'draft',
+    createdAt: Timestamp.now(),
+  })
+  // Copy items with negated amounts
+  for (const item of itemsSnap.docs) {
+    const d = item.data()
+    await addDoc(collection(db, 'companies', companyId, 'invoices', creditRef.id, 'items'), {
+      description: d.description,
+      unitPrice: -(d.unitPrice ?? 0),
+      vatRate: d.vatRate,
+      total: -(d.total ?? 0),
+    })
+  }
+  await updateDoc(doc(db, 'companies', companyId), { invoiceSequence: increment(1) })
+  return creditRef.id
+}
+
 export async function getInvoiceItems(companyId: string, invoiceId: string) {
   const snap = await getDocs(collection(db, 'companies', companyId, 'invoices', invoiceId, 'items'))
   return snap.docs.map(d => ({ id: d.id, ...d.data() }))
