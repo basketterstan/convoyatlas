@@ -233,6 +233,18 @@ export const translations = {
     backToFleet: 'Back to fleet',
     deleteVehicle: 'Delete',
 
+    // Planning board
+    planningBoard: 'Planning',
+    planningTitle: 'Planning board',
+    weekView: 'Week',
+    dayView: 'Day',
+    prevWeek: 'Previous week',
+    nextWeek: 'Next week',
+    today: 'Today',
+    noTripsDay: 'No trips',
+    allDrivers: 'All drivers',
+    assignTrip: 'Assign trip',
+
     // Credit notes
     creditNote: 'Credit note',
     createCreditNote: 'Create credit note',
@@ -477,6 +489,18 @@ export const translations = {
     backToFleet: 'Terug naar vloot',
     deleteVehicle: 'Verwijderen',
 
+    // Planning board
+    planningBoard: 'Planning',
+    planningTitle: 'Planbord',
+    weekView: 'Week',
+    dayView: 'Dag',
+    prevWeek: 'Vorige week',
+    nextWeek: 'Volgende week',
+    today: 'Vandaag',
+    noTripsDay: 'Geen ritten',
+    allDrivers: 'Alle chauffeurs',
+    assignTrip: 'Rit toewijzen',
+
     // Credit notes
     creditNote: 'Creditnota',
     createCreditNote: 'Creditnota aanmaken',
@@ -720,6 +744,18 @@ export const translations = {
     vehicleNotFound: 'Véhicule introuvable.',
     backToFleet: 'Retour à la flotte',
     deleteVehicle: 'Supprimer',
+
+    // Planning board
+    planningBoard: 'Planning',
+    planningTitle: 'Tableau de planning',
+    weekView: 'Semaine',
+    dayView: 'Jour',
+    prevWeek: 'Semaine précédente',
+    nextWeek: 'Semaine suivante',
+    today: 'Aujourd\'hui',
+    noTripsDay: 'Pas de trajets',
+    allDrivers: 'Tous les chauffeurs',
+    assignTrip: 'Assigner un trajet',
 
     // Credit notes
     creditNote: 'Note de crédit',
