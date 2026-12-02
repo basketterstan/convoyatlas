@@ -36,7 +36,7 @@ function AdminDashboard() {
       setTrips(tr)
       setInvoices(inv.slice(0, 5))
       setLoading(false)
-    })
+    }).catch(() => setLoading(false))
   }, [profile?.companyId])
 
   const totalKm = trips.reduce((s, t) => s + (t.distanceKm ?? 0), 0)
@@ -123,7 +123,7 @@ function DriverDashboard() {
     getDriverTrips(profile.companyId, profile.id, 20).then(tr => {
       setTrips(tr)
       setLoading(false)
-    })
+    }).catch(() => setLoading(false))
   }, [profile?.companyId, profile?.id])
 
   const totalKm = trips.reduce((s, t) => s + (t.distanceKm ?? 0), 0)
