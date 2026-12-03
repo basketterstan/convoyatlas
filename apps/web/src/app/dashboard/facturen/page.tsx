@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Plus, Receipt } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
@@ -18,6 +19,7 @@ const statusCls: Record<string, string> = {
 export default function FacturenPage() {
   const { profile } = useAuth()
   const { t } = useLang()
+  const router = useRouter()
   const [facturen, setFacturen] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -65,7 +67,7 @@ export default function FacturenPage() {
                 const issueDate = f.issueDate?.toDate ? f.issueDate.toDate() : f.issueDate ? new Date(f.issueDate) : null
                 const dueDate = f.dueDate?.toDate ? f.dueDate.toDate() : f.dueDate ? new Date(f.dueDate) : null
                 return (
-                  <tr key={f.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => window.open(`/dashboard/facturen/${f.id}/`, '_blank')}>
+                  <tr key={f.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => router.push(`/dashboard/facturen/${f.id}`)}>
                     <td className="px-6 py-3.5 font-medium text-slate-900">{f.invoiceNumber}</td>
                     <td className="px-6 py-3.5 text-slate-700">{f.clientName}</td>
                     <td className="px-6 py-3.5 text-slate-500">{issueDate ? formatDate(issueDate) : '—'}</td>

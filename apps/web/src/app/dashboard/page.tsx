@@ -80,7 +80,7 @@ function AdminDashboard() {
             {trips.length === 0 && <div className="px-6 py-8 text-center text-slate-400 text-sm">{t('noTrips')}</div>}
             {trips.map(tr => (
               <div key={tr.id} className="flex items-center justify-between px-6 py-3.5 group hover:bg-slate-50 transition-colors">
-                <button className="flex-1 text-left min-w-0" onClick={() => window.open(`/dashboard/ritten/${tr.id}/`, '_blank')}>
+                <button className="flex-1 text-left min-w-0" onClick={() => router.push(`/dashboard/ritten/${tr.id}`)}>
                   <div className="text-sm font-medium text-slate-800">{tr.clientName ?? '—'}</div>
                   <div className="text-xs text-slate-400">{tr.startTime ? formatDate(tr.startTime.toDate ? tr.startTime.toDate() : tr.startTime) : '—'} · {tr.distanceKm ?? '—'} km</div>
                 </button>
@@ -109,7 +109,7 @@ function AdminDashboard() {
           <div className="divide-y divide-slate-100">
             {invoices.length === 0 && <div className="px-6 py-8 text-center text-slate-400 text-sm">{t('noInvoices')}</div>}
             {invoices.map(inv => (
-              <a key={inv.id} href={`/dashboard/facturen/${inv.id}/`} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between px-6 py-3.5 hover:bg-slate-50 transition-colors">
+              <Link key={inv.id} href={`/dashboard/facturen/${inv.id}`} className="flex items-center justify-between px-6 py-3.5 hover:bg-slate-50 transition-colors">
                 <div>
                   <div className="text-sm font-medium text-slate-800">{inv.invoiceNumber}</div>
                   <div className="text-xs text-slate-400">{inv.clientName} · {inv.issueDate ? formatDate(inv.issueDate.toDate ? inv.issueDate.toDate() : inv.issueDate) : '—'}</div>
@@ -118,7 +118,7 @@ function AdminDashboard() {
                   <div className="text-sm font-semibold text-slate-900">{formatCurrency(inv.total)}</div>
                   <StatusBadge status={inv.status} />
                 </div>
-              </a>
+              </Link>
             ))}
           </div>
         </div>

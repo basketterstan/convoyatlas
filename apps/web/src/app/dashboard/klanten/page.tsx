@@ -39,7 +39,7 @@ export default function KlantenPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {klanten.map(k => (
-            <a key={k.id} href={`/dashboard/klanten/${k.id}/`} target="_blank" rel="noopener noreferrer" className="bg-white rounded-xl border border-slate-200 p-5 hover:border-blue-300 hover:shadow-sm transition-all">
+            <Link key={k.id} href={`/dashboard/klanten/${k.id}`} className="bg-white rounded-xl border border-slate-200 p-5 hover:border-blue-300 hover:shadow-sm transition-all">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center flex-shrink-0">
                   <Building2 className="w-5 h-5 text-blue-600" />
@@ -51,7 +51,7 @@ export default function KlantenPage() {
                   {k.phone && <div className="flex items-center gap-1.5 mt-1 text-xs text-slate-400"><Phone className="w-3.5 h-3.5" /><span>{k.phone}</span></div>}
                 </div>
               </div>
-            </a>
+            </Link>
           ))}
         </div>
       )}
