@@ -7,5 +7,13 @@ RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
-# Redirect all other requests to index.html (SPA fallback)
+# Dynamic routes: serve the pre-generated _ placeholder so Next.js hydrates correctly
+RewriteRule ^dashboard/ritten/([^/]+)(/)?$ /dashboard/ritten/_/index.html [L]
+RewriteRule ^dashboard/facturen/([^/]+)(/)?$ /dashboard/facturen/_/index.html [L]
+RewriteRule ^dashboard/klanten/([^/]+)(/)?$ /dashboard/klanten/_/index.html [L]
+RewriteRule ^dashboard/chauffeurs/([^/]+)(/)?$ /dashboard/chauffeurs/_/index.html [L]
+RewriteRule ^dashboard/camions/([^/]+)(/)?$ /dashboard/camions/_/index.html [L]
+RewriteRule ^dashboard/tarieven/([^/]+)(/)?$ /dashboard/tarieven/_/index.html [L]
+
+# All other requests → SPA root
 RewriteRule ^ index.html [L]
