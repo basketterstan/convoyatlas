@@ -41,7 +41,16 @@ export function DriverDetailClient({
   onClose?: () => void
 } = {}) {
   const params = useParams<{ id: string }>()
-  const id = propId ?? params.id
+  // Static export serves /_/index.html for all IDs — read real ID from URL as fallback
+  const [urlId] = useState(() => {
+    const paramId = params.id
+    if (typeof window !== 'undefined' && paramId === '_') {
+      const seg = window.location.pathname.replace(/\/$/, '').split('/').pop()
+      if (seg && seg !== '_') return seg
+    }
+    return paramId
+  })
+  const id = propId ?? urlId
   const { profile } = useAuth()
   const { t, lang } = useLang()
   const [driver, setDriver] = useState<any>(propEmail && propFullName ? { id, email: propEmail, fullName: propFullName } : null)

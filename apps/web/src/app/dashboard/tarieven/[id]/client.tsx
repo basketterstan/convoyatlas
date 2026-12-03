@@ -9,7 +9,15 @@ import { getClients, getTariff, deleteTariff } from '@/lib/firestore'
 import { TariefForm } from '@/components/forms/TariefForm'
 
 export function TariefDetailClient() {
-  const { id } = useParams<{ id: string }>()
+  const { id: paramId } = useParams<{ id: string }>()
+  // Static export serves /_/index.html for all IDs — read real ID from URL as fallback
+  const id = useState(() => {
+    if (typeof window !== 'undefined' && paramId === '_') {
+      const urlId = window.location.pathname.replace(/\/$/, '').split('/').pop()
+      if (urlId && urlId !== '_') return urlId
+    }
+    return paramId
+  })[0]
   const router = useRouter()
   const { profile } = useAuth()
   const { t, lang } = useLang()

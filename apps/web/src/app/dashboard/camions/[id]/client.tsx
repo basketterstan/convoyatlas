@@ -10,7 +10,15 @@ import { getVehicle, deleteVehicle } from '@/lib/firestore'
 import { CamionForm } from '@/components/forms/CamionForm'
 
 export function CamionDetailClient() {
-  const { id } = useParams<{ id: string }>()
+  const { id: paramId } = useParams<{ id: string }>()
+  // Static export serves /_/index.html for all IDs — read real ID from URL as fallback
+  const id = useState(() => {
+    if (typeof window !== 'undefined' && paramId === '_') {
+      const urlId = window.location.pathname.replace(/\/$/, '').split('/').pop()
+      if (urlId && urlId !== '_') return urlId
+    }
+    return paramId
+  })[0]
   const router = useRouter()
   const { profile } = useAuth()
   const { t } = useLang()
