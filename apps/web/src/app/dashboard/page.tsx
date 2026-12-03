@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { getTrips, getDriverTrips, getInvoices } from '@/lib/firestore'
+import { getTrips, getDriverTrips, getInvoices, deleteTrip } from '@/lib/firestore'
 import { formatCurrency, formatDate } from '@/lib/format'
-import { Receipt, Route, TrendingUp, Clock, CheckCircle } from 'lucide-react'
+import { Receipt, Route, TrendingUp, Clock, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 
 function StatusBadge({ status }: { status: string }) {
@@ -30,6 +30,7 @@ function AdminDashboard() {
   const [trips, setTrips] = useState<any[]>([])
   const [invoices, setInvoices] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const router = useRouter()
 
   useEffect(() => {
     if (!profile?.companyId) return
@@ -77,12 +78,24 @@ function AdminDashboard() {
           <div className="divide-y divide-slate-100">
             {trips.length === 0 && <div className="px-6 py-8 text-center text-slate-400 text-sm">{t('noTrips')}</div>}
             {trips.map(tr => (
-              <div key={tr.id} className="flex items-center justify-between px-6 py-3.5">
-                <div>
+              <div key={tr.id} className="flex items-center justify-between px-6 py-3.5 group hover:bg-slate-50 transition-colors">
+                <button className="flex-1 text-left min-w-0" onClick={() => router.push(`/dashboard/ritten/${tr.id}`)}>
                   <div className="text-sm font-medium text-slate-800">{tr.clientName ?? '—'}</div>
                   <div className="text-xs text-slate-400">{tr.startTime ? formatDate(tr.startTime.toDate ? tr.startTime.toDate() : tr.startTime) : '—'} · {tr.distanceKm ?? '—'} km</div>
+                </button>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <StatusBadge status={tr.status} />
+                  <button
+                    onClick={async () => {
+                      if (!confirm('Delete this trip?')) return
+                      await deleteTrip(profile!.companyId, tr.id)
+                      setTrips(prev => prev.filter(t => t.id !== tr.id))
+                    }}
+                    className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500 transition-all"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-                <StatusBadge status={tr.status} />
               </div>
             ))}
           </div>

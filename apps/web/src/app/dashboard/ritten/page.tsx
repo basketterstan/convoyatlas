@@ -66,7 +66,7 @@ function AdminTripsPage() {
                 const statusLabel = r.status === 'in_progress' ? t('inProgress') : r.status === 'completed' ? t('completed') : r.status === 'invoiced' ? t('invoiced') : r.status
                 const date = r.startTime?.toDate ? r.startTime.toDate() : r.startTime ? new Date(r.startTime) : null
                 return (
-                  <tr key={r.id} className="hover:bg-slate-50">
+                  <tr key={r.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => window.location.href = `/dashboard/ritten/${r.id}`}>
                     <td className="px-6 py-3.5 text-slate-700">{date ? formatDate(date) : '—'}</td>
                     <td className="px-6 py-3.5 font-medium text-slate-900">{r.clientName ?? '—'}</td>
                     <td className="px-6 py-3.5 text-slate-500">{r.driverName ?? '—'}</td>
@@ -74,7 +74,7 @@ function AdminTripsPage() {
                     <td className="px-6 py-3.5 text-right">{mins > 0 ? formatDuration(mins) : '—'}</td>
                     <td className="px-6 py-3.5 text-right font-medium">{sub > 0 ? formatCurrency(total) : '—'}</td>
                     <td className="px-6 py-3.5 text-center"><span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${cls}`}>{statusLabel}</span></td>
-                    <td className="px-6 py-3.5 text-right"><Link href={`/dashboard/ritten/${r.id}`} className="text-blue-600 hover:underline">{t('open')}</Link></td>
+                    <td className="px-6 py-3.5 text-right text-blue-600 font-medium">{t('open')}</td>
                   </tr>
                 )
               })}

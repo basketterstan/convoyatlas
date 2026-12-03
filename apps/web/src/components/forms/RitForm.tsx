@@ -6,7 +6,7 @@ import { Timestamp } from 'firebase/firestore'
 import { Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { createTrip, updateTrip, getClients, getTariffs, getRegisteredDrivers } from '@/lib/firestore'
+import { createTrip, updateTrip, getClients, getTariffs, getRegisteredDrivers, getCompany, createInvoice, addInvoiceItem } from '@/lib/firestore'
 
 interface ExtraCost { description: string; amount: number }
 interface Stop { id: string; address: string; type: 'loading' | 'unloading'; status: 'pending' | 'arrived' | 'done' }
@@ -91,8 +91,47 @@ export function RitForm({ initial, preDriverId, preDate, onSuccess, onCancel }: 
       stops: stops.filter(s => s.address),
     }
     try {
-      if (initial?.id) await updateTrip(profile.companyId, initial.id, payload)
-      else await createTrip(profile.companyId, payload)
+      let tripId: string
+      if (initial?.id) {
+        await updateTrip(profile.companyId, initial.id, payload)
+        tripId = initial.id
+      } else {
+        tripId = await createTrip(profile.companyId, payload)
+      }
+
+      // Auto-create draft invoice when trip is completed for the first time
+      const wasAlreadyCompleted = initial?.status === 'completed' || initial?.status === 'invoiced'
+      if (payload.status === 'completed' && !wasAlreadyCompleted && tar && sub > 0) {
+        try {
+          const company = await getCompany(profile.companyId) as any
+          const seq: number = company?.invoiceSequence ?? 1
+          const prefix = company?.invoicePrefix ?? 'F'
+          const year = new Date().getFullYear()
+          const invoiceNumber = `${prefix}-${year}-${String(seq).padStart(4, '0')}`
+          const vatRate = tar.vatRate ?? 21
+          const vatAmt2 = sub * (vatRate / 100)
+          const issueDate = Timestamp.now()
+          const due = new Date(); due.setDate(due.getDate() + 30)
+
+          const invoiceId = await createInvoice(profile.companyId, {
+            invoiceNumber, clientId: form.clientId, clientName,
+            issueDate, dueDate: Timestamp.fromDate(due),
+            subtotal: sub, vatAmount: vatAmt2, total: sub + vatAmt2,
+            status: 'draft', tripIds: [tripId],
+          })
+
+          const items: { description: string; unitPrice: number; vatRate: number; total: number }[] = []
+          if (km > 0) items.push({ description: `${km} km × €${tar.pricePerKm}/km`, unitPrice: km * tar.pricePerKm, vatRate, total: km * tar.pricePerKm })
+          if (mins > 0) items.push({ description: `${(mins / 60).toFixed(2)}u × €${tar.hourlyRate}/u`, unitPrice: (mins / 60) * tar.hourlyRate, vatRate, total: (mins / 60) * tar.hourlyRate })
+          if (Number(form.loadingStops) > 0) items.push({ description: `${form.loadingStops}× ${t('loadingStops')}`, unitPrice: tar.loadingSurcharge, vatRate, total: Number(form.loadingStops) * tar.loadingSurcharge })
+          if (Number(form.unloadingStops) > 0) items.push({ description: `${form.unloadingStops}× ${t('unloadingStops')}`, unitPrice: tar.unloadingSurcharge, vatRate, total: Number(form.unloadingStops) * tar.unloadingSurcharge })
+          if (form.fuelSurcharge) items.push({ description: t('fuelSurcharge'), unitPrice: tar.fuelSurcharge, vatRate, total: tar.fuelSurcharge })
+          for (const c of extraCosts.filter(c => c.amount > 0)) items.push({ description: c.description || t('extraCosts'), unitPrice: Number(c.amount), vatRate, total: Number(c.amount) })
+
+          await Promise.all(items.map(item => addInvoiceItem(profile.companyId, invoiceId, item)))
+        } catch {}
+      }
+
       if (onSuccess) onSuccess()
       else router.push('/dashboard/ritten')
     } catch (err: any) { setError(err.message) }
