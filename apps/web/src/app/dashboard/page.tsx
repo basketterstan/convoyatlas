@@ -14,12 +14,13 @@ function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
     draft: 'bg-slate-100 text-slate-600', sent: 'bg-blue-100 text-blue-700',
     paid: 'bg-green-100 text-green-700', overdue: 'bg-red-100 text-red-700',
+    pending: 'bg-slate-100 text-slate-500',
     in_progress: 'bg-yellow-100 text-yellow-700', completed: 'bg-green-100 text-green-700',
     invoiced: 'bg-blue-100 text-blue-700',
   }
   const labels: Record<string, string> = {
     draft: t('draft'), sent: t('sent'), paid: t('paid'), overdue: t('overdue'),
-    in_progress: t('inProgress'), completed: t('completed'), invoiced: t('invoiced'),
+    pending: t('notStarted'), in_progress: t('inProgress'), completed: t('completed'), invoiced: t('invoiced'),
   }
   return <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${map[status] ?? 'bg-slate-100 text-slate-600'}`}>{labels[status] ?? status}</span>
 }

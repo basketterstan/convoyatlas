@@ -9,6 +9,7 @@ import { getTrips, getDriverTrips } from '@/lib/firestore'
 import { formatDate, formatDuration, formatCurrency } from '@/lib/format'
 
 const statusCls: Record<string, string> = {
+  pending: 'bg-slate-100 text-slate-500',
   in_progress: 'bg-yellow-100 text-yellow-700',
   completed: 'bg-green-100 text-green-700',
   invoiced: 'bg-blue-100 text-blue-700',
@@ -63,7 +64,7 @@ function AdminTripsPage() {
                 const sub = tar ? km * tar.pricePerKm + (mins / 60) * tar.hourlyRate + (r.loadingStops ?? 0) * tar.loadingSurcharge + (r.unloadingStops ?? 0) * tar.unloadingSurcharge + (r.fuelSurcharge ? tar.fuelSurcharge : 0) : 0
                 const total = sub * (1 + ((tar?.vatRate ?? 21) / 100))
                 const cls = statusCls[r.status] ?? 'bg-slate-100 text-slate-600'
-                const statusLabel = r.status === 'in_progress' ? t('inProgress') : r.status === 'completed' ? t('completed') : r.status === 'invoiced' ? t('invoiced') : r.status
+                const statusLabel = r.status === 'pending' ? t('notStarted') : r.status === 'in_progress' ? t('inProgress') : r.status === 'completed' ? t('completed') : r.status === 'invoiced' ? t('invoiced') : r.status
                 const date = r.startTime?.toDate ? r.startTime.toDate() : r.startTime ? new Date(r.startTime) : null
                 return (
                   <tr key={r.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => window.location.href = `/dashboard/ritten/${r.id}`}>
@@ -156,7 +157,7 @@ function DriverTripsPage() {
               const km = r.distanceKm ?? 0
               const mins = r.durationMinutes ?? 0
               const cls = statusCls[r.status] ?? 'bg-slate-100 text-slate-600'
-              const statusLabel = r.status === 'in_progress' ? t('inProgress') : r.status === 'completed' ? t('completed') : r.status === 'invoiced' ? t('invoiced') : r.status
+              const statusLabel = r.status === 'pending' ? t('notStarted') : r.status === 'in_progress' ? t('inProgress') : r.status === 'completed' ? t('completed') : r.status === 'invoiced' ? t('invoiced') : r.status
               const date = r.startTime?.toDate ? r.startTime.toDate() : r.startTime ? new Date(r.startTime) : null
               return (
                 <Link key={r.id} href={`/dashboard/ritten/${r.id}`} className="flex items-center justify-between px-6 py-4 hover:bg-slate-50 transition-colors">

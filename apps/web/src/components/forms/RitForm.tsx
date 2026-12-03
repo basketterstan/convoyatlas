@@ -1,16 +1,90 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Timestamp } from 'firebase/firestore'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, MapPin, Loader2 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { createTrip, updateTrip, getClients, getTariffs, getRegisteredDrivers, getCompany, createInvoice, addInvoiceItem } from '@/lib/firestore'
 
+const MAPBOX = process.env.NEXT_PUBLIC_MAPBOX_TOKEN!
+
 interface ExtraCost { description: string; amount: number }
 interface Stop { id: string; address: string; type: 'loading' | 'unloading'; status: 'pending' | 'arrived' | 'done' }
 interface Props { initial?: any; preDriverId?: string; preDate?: string; onSuccess?: () => void; onCancel?: () => void }
+
+function AddressInput({
+  value, onChange, placeholder, onCoords, inputClassName,
+}: {
+  value: string
+  onChange: (val: string) => void
+  placeholder?: string
+  onCoords?: (coords: [number, number] | null) => void
+  inputClassName?: string
+}) {
+  const [suggestions, setSuggestions] = useState<any[]>([])
+  const [open, setOpen] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  function handleChange(val: string) {
+    onChange(val)
+    onCoords?.(null)
+    if (timer.current) clearTimeout(timer.current)
+    if (val.length < 3) { setSuggestions([]); return }
+    timer.current = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(val)}.json?access_token=${MAPBOX}&language=nl,fr,en&country=BE,NL,FR,DE,LU&limit=5&types=address,place`
+        )
+        const data = await res.json()
+        setSuggestions(data.features ?? [])
+        setOpen(true)
+      } catch {}
+    }, 300)
+  }
+
+  function pick(feature: any) {
+    onChange(feature.place_name)
+    onCoords?.(feature.center as [number, number])
+    setSuggestions([])
+    setOpen(false)
+  }
+
+  return (
+    <div className="relative">
+      <div className="relative">
+        <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+        <input
+          type="text"
+          value={value}
+          onChange={e => handleChange(e.target.value)}
+          placeholder={placeholder}
+          autoComplete="off"
+          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onFocus={() => suggestions.length > 0 && setOpen(true)}
+          className={inputClassName ?? 'w-full pl-9 pr-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500'}
+        />
+      </div>
+      {open && suggestions.length > 0 && (
+        <ul className="absolute z-50 top-full left-0 right-0 bg-white border border-slate-200 rounded-lg shadow-lg mt-1 overflow-hidden">
+          {suggestions.map(s => (
+            <li key={s.id}>
+              <button
+                type="button"
+                className="w-full text-left px-3 py-2.5 text-sm hover:bg-slate-50 border-b border-slate-100 last:border-0 flex flex-col"
+                onMouseDown={() => pick(s)}
+              >
+                <span className="font-medium text-slate-900 truncate">{s.text}</span>
+                <span className="text-xs text-slate-400 truncate">{s.place_name.split(', ').slice(1).join(', ')}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 export function RitForm({ initial, preDriverId, preDate, onSuccess, onCancel }: Props) {
   const router = useRouter()
@@ -30,18 +104,48 @@ export function RitForm({ initial, preDriverId, preDate, onSuccess, onCancel }: 
     distanceKm: initial?.distanceKm ?? '', durationMinutes: initial?.durationMinutes ?? '',
     loadingStops: initial?.loadingStops ?? 0, unloadingStops: initial?.unloadingStops ?? 0,
     fuelSurcharge: initial?.fuelSurcharge ?? false, notes: initial?.notes ?? '',
-    status: initial?.status ?? 'completed',
+    status: initial?.status ?? 'pending',
   })
   const [extraCosts, setExtraCosts] = useState<ExtraCost[]>(initial?.extraCosts ?? [])
   const [stops, setStops] = useState<Stop[]>(initial?.stops ?? [])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [startCoords, setStartCoords] = useState<[number, number] | null>(null)
+  const [endCoords, setEndCoords] = useState<[number, number] | null>(null)
+  const [calcLoading, setCalcLoading] = useState(false)
 
   useEffect(() => {
     if (!profile?.companyId) return
     Promise.all([getClients(profile.companyId), getTariffs(profile.companyId), getRegisteredDrivers(profile.companyId)])
       .then(([c, tar, d]) => { setClients(c); setTariffs(tar); setDrivers(d) })
   }, [profile?.companyId])
+
+  // Auto-count loading/unloading stops from the stops list
+  useEffect(() => {
+    const filledStops = stops.filter(s => s.address.trim())
+    const loadingCount = filledStops.filter(s => s.type === 'loading').length
+    const unloadingCount = filledStops.filter(s => s.type === 'unloading').length
+    setForm(f => ({ ...f, loadingStops: loadingCount, unloadingStops: unloadingCount }))
+  }, [stops])
+
+  // Auto-calculate distance + duration via Mapbox Directions when both coords are set
+  useEffect(() => {
+    if (!startCoords || !endCoords) return
+    setCalcLoading(true)
+    const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${startCoords[0]},${startCoords[1]};${endCoords[0]},${endCoords[1]}?access_token=${MAPBOX}&overview=false`
+    fetch(url)
+      .then(r => r.json())
+      .then(data => {
+        const route = data.routes?.[0]
+        if (route) {
+          const km = Math.round(route.distance / 100) / 10
+          const mins = Math.round(route.duration / 60)
+          setForm(f => ({ ...f, distanceKm: km, durationMinutes: mins }))
+        }
+      })
+      .catch(() => {})
+      .finally(() => setCalcLoading(false))
+  }, [startCoords, endCoords])
 
   const selectedTariff = tariffs.find(tar => tar.id === form.tariffId)
 
@@ -99,7 +203,6 @@ export function RitForm({ initial, preDriverId, preDate, onSuccess, onCancel }: 
         tripId = await createTrip(profile.companyId, payload)
       }
 
-      // Auto-create draft invoice when trip is completed for the first time
       const wasAlreadyCompleted = initial?.status === 'completed' || initial?.status === 'invoiced'
       if (payload.status === 'completed' && !wasAlreadyCompleted && tar && sub > 0) {
         try {
@@ -149,8 +252,9 @@ export function RitForm({ initial, preDriverId, preDate, onSuccess, onCancel }: 
   )
 
   const statusOptions = [
-    { value: 'completed', label: t('completed') },
+    { value: 'pending', label: t('notStarted') },
     { value: 'in_progress', label: t('inProgress') },
+    { value: 'completed', label: t('completed') },
     { value: 'invoiced', label: t('invoiced') },
   ]
 
@@ -162,7 +266,8 @@ export function RitForm({ initial, preDriverId, preDate, onSuccess, onCancel }: 
         {sel(t('driver'), 'driverId', drivers.map(d => ({ value: d.id, label: d.fullName })), true)}
         {sel(t('status'), 'status', statusOptions)}
       </div>
-      {/* Departure */}
+
+      {/* Departure time */}
       <div>
         <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('departureTime')} *</label>
         <div className="grid grid-cols-2 gap-2">
@@ -170,7 +275,8 @@ export function RitForm({ initial, preDriverId, preDate, onSuccess, onCancel }: 
           <input type="time" value={form.startTimeVal} onChange={e => update('startTimeVal', e.target.value)} required className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
       </div>
-      {/* Arrival */}
+
+      {/* Arrival time */}
       <div>
         <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('arrivalTime')}</label>
         <div className="grid grid-cols-2 gap-2">
@@ -178,17 +284,69 @@ export function RitForm({ initial, preDriverId, preDate, onSuccess, onCancel }: 
           <input type="time" value={form.endTimeVal} onChange={e => update('endTimeVal', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
       </div>
-      <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{t('departureAddress')}</label><input type="text" value={form.startAddress} onChange={e => update('startAddress', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
-      <div><label className="block text-sm font-medium text-slate-700 mb-1.5">{t('destinationAddress')}</label><input type="text" value={form.endAddress} onChange={e => update('endAddress', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
-      <div className="grid grid-cols-2 gap-4">
-        {(['distanceKm', 'durationMinutes', 'loadingStops', 'unloadingStops'] as const).map((key, i) => (
-          <div key={key}><label className="block text-sm font-medium text-slate-700 mb-1.5">{[t('distanceKm'), t('durationMin'), t('loadingStops'), t('unloadingStops')][i]}</label><input type="number" min="0" step={key === 'distanceKm' ? '0.1' : '1'} value={(form as any)[key]} onChange={e => update(key, e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" /></div>
-        ))}
+
+      {/* Addresses with autocomplete */}
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('departureAddress')}</label>
+        <AddressInput
+          value={form.startAddress}
+          onChange={v => setForm(f => ({ ...f, startAddress: v }))}
+          onCoords={c => setStartCoords(c)}
+          placeholder="e.g. Rumsdorpstraat 101, Antwerpen"
+        />
       </div>
+
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('destinationAddress')}</label>
+        <AddressInput
+          value={form.endAddress}
+          onChange={v => setForm(f => ({ ...f, endAddress: v }))}
+          onCoords={c => setEndCoords(c)}
+          placeholder="e.g. Brusselsesteenweg 45, Gent"
+        />
+      </div>
+
+      {/* Distance / Duration — auto-filled, still editable */}
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">
+            {t('distanceKm')}
+            {calcLoading && <Loader2 className="inline w-3.5 h-3.5 ml-1.5 animate-spin text-blue-500" />}
+          </label>
+          <input
+            type="number" min="0" step="0.1"
+            value={form.distanceKm}
+            onChange={e => update('distanceKm', e.target.value)}
+            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">
+            {t('durationMin')}
+            {calcLoading && <Loader2 className="inline w-3.5 h-3.5 ml-1.5 animate-spin text-blue-500" />}
+          </label>
+          <input
+            type="number" min="0" step="1"
+            value={form.durationMinutes}
+            onChange={e => update('durationMinutes', e.target.value)}
+            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('loadingStops')}</label>
+          <input type="number" min="0" value={form.loadingStops} onChange={e => update('loadingStops', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('unloadingStops')}</label>
+          <input type="number" min="0" value={form.unloadingStops} onChange={e => update('unloadingStops', e.target.value)} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+      </div>
+
       <div className="flex items-center gap-3">
         <input id="fuel" type="checkbox" checked={form.fuelSurcharge} onChange={e => update('fuelSurcharge', e.target.checked)} className="w-4 h-4 rounded border-slate-300 text-blue-600" />
         <label htmlFor="fuel" className="text-sm text-slate-700">{t('fuelSurcharge')}{tar ? ` (€${tar.fuelSurcharge})` : ''}</label>
       </div>
+
       {/* Extra costs */}
       <div>
         <div className="flex items-center justify-between mb-2">
@@ -214,7 +372,7 @@ export function RitForm({ initial, preDriverId, preDate, onSuccess, onCancel }: 
         )}
       </div>
 
-      {/* Stops */}
+      {/* Stops — auto-counted */}
       <div>
         <div className="flex items-center justify-between mb-2">
           <label className="block text-sm font-medium text-slate-700">{t('stops')}</label>
@@ -232,8 +390,13 @@ export function RitForm({ initial, preDriverId, preDate, onSuccess, onCancel }: 
                   <option value="loading">{t('stopLoading')}</option>
                   <option value="unloading">{t('stopUnloading')}</option>
                 </select>
-                <input type="text" placeholder={t('stopAddress')} value={stop.address} onChange={e => setStops(s => s.map((x, j) => j === i ? { ...x, address: e.target.value } : x))} className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <button type="button" onClick={() => setStops(s => s.filter((_, j) => j !== i))} className="p-2 text-slate-400 hover:text-red-500 transition-colors">
+                <AddressInput
+                  value={stop.address}
+                  onChange={v => setStops(s => s.map((x, j) => j === i ? { ...x, address: v } : x))}
+                  placeholder={t('stopAddress')}
+                  inputClassName="flex-1 pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-full"
+                />
+                <button type="button" onClick={() => setStops(s => s.filter((_, j) => j !== i))} className="p-2 text-slate-400 hover:text-red-500 transition-colors flex-shrink-0">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
