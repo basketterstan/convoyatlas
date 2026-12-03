@@ -41,7 +41,22 @@ function AdminTripsPage() {
         </Link>
       </div>
 
-      {loading ? <div className="text-slate-400 text-sm">{t('loading')}</div> : !ritten.length ? (
+      {loading ? (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="animate-pulse divide-y divide-slate-100">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="px-6 py-4 flex items-center gap-6">
+                <div className="h-3 bg-slate-100 rounded w-20" />
+                <div className="h-3 bg-slate-100 rounded w-32" />
+                <div className="h-3 bg-slate-100 rounded w-24" />
+                <div className="h-3 bg-slate-100 rounded w-14 ml-auto" />
+                <div className="h-3 bg-slate-100 rounded w-16" />
+                <div className="h-5 bg-slate-100 rounded-full w-20" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : !ritten.length ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
           <Route className="w-12 h-12 text-slate-300 mx-auto mb-3" />
           <h3 className="font-semibold text-slate-700">{t('noTripsYet')}</h3>
@@ -138,7 +153,20 @@ function DriverTripsPage() {
         ))}
       </div>
 
-      {loading ? <div className="text-slate-400 text-sm">{t('loading')}</div> : !ritten.length ? (
+      {loading ? (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="animate-pulse divide-y divide-slate-100">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="px-6 py-4 flex items-center gap-4">
+                <div className="h-3 bg-slate-100 rounded w-20" />
+                <div className="h-3 bg-slate-100 rounded w-32" />
+                <div className="h-3 bg-slate-100 rounded w-16 ml-auto" />
+                <div className="h-5 bg-slate-100 rounded-full w-20" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : !ritten.length ? (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center">
           <Route className="w-12 h-12 text-slate-300 mx-auto mb-3" />
           <h3 className="font-semibold text-slate-700 mb-1">{t('noTripsYet')}</h3>

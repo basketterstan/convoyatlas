@@ -367,7 +367,7 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
           }`}>
             {tripStatus === 'in_progress' ? lbl('Actief', 'Actif', 'Active') :
              tripStatus === 'completed' ? lbl('Klaar', 'Terminé', 'Done') :
-             lbl('Gepland', 'Planifié', 'Planned')}
+             lbl('Niet gestart', 'Pas commencé', 'Not started')}
           </span>
         </div>
 
@@ -390,7 +390,7 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
 
       <div className="px-4 py-4 space-y-3">
         {/* Start trip button */}
-        {tripStatus === 'planned' && (
+        {(tripStatus === 'planned' || tripStatus === 'pending') && (
           <button
             onClick={startTrip}
             disabled={saving === 'trip'}
