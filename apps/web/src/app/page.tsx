@@ -368,10 +368,37 @@ export default function LandingPage() {
             <a href="#features" className="hover:text-slate-700 transition-colors">Features</a>
             <a href="#pricing" className="hover:text-slate-700 transition-colors">Pricing</a>
             <a href="#contact" className="hover:text-slate-700 transition-colors">Contact</a>
+            <Link href="/privacy" className="hover:text-slate-700 transition-colors">Privacy</Link>
+            <Link href="/terms" className="hover:text-slate-700 transition-colors">Terms</Link>
             <Link href="/login" className="hover:text-slate-700 transition-colors">Login</Link>
           </div>
         </div>
       </footer>
+      <CookieBanner />
+    </div>
+  )
+}
+
+function CookieBanner() {
+  const [dismissed, setDismissed] = useState(() => {
+    if (typeof window === 'undefined') return true
+    return localStorage.getItem('cookie-ok') === '1'
+  })
+  if (dismissed) return null
+  return (
+    <div className="fixed bottom-0 left-0 right-0 z-50 p-4 bg-slate-900/95 backdrop-blur border-t border-slate-700">
+      <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <p className="text-sm text-slate-300">
+          ConvoyAtlas uses only functional cookies required to keep you logged in. No tracking or advertising cookies.{' '}
+          <Link href="/privacy" className="text-blue-400 hover:underline">Privacy Policy</Link>
+        </p>
+        <button
+          onClick={() => { localStorage.setItem('cookie-ok', '1'); setDismissed(true) }}
+          className="shrink-0 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors"
+        >
+          OK, understood
+        </button>
+      </div>
     </div>
   )
 }
