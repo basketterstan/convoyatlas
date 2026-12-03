@@ -397,30 +397,25 @@ export async function getTripsByDriver(companyId: string, driverId: string, date
   const end = new Date(dateStr)
   end.setHours(23, 59, 59, 999)
 
-  // Fetch today's trips + any unfinished trips (pending/in_progress) from other dates
-  const [todaySnap, activeSnap] = await Promise.all([
-    getDocs(query(
-      col(companyId, 'trips'),
-      where('driverId', '==', driverId),
-      where('startTime', '>=', Timestamp.fromDate(start)),
-      where('startTime', '<=', Timestamp.fromDate(end)),
-      orderBy('startTime', 'asc'),
-    )),
-    getDocs(query(
-      col(companyId, 'trips'),
-      where('driverId', '==', driverId),
-      where('status', 'in', ['pending', 'in_progress']),
-      orderBy('startTime', 'asc'),
-    )),
-  ])
+  // Single equality query — no composite index required. Filter client-side.
+  const snap = await getDocs(query(
+    col(companyId, 'trips'),
+    where('driverId', '==', driverId),
+  ))
+
+  const trips = snap.docs.map(d => ({ id: d.id, ...d.data() as any }))
 
   const seen = new Set<string>()
-  const all: any[] = []
-  for (const snap of [todaySnap, activeSnap]) {
-    for (const d of snap.docs) {
-      if (!seen.has(d.id)) { seen.add(d.id); all.push({ id: d.id, ...d.data() }) }
+  const result: any[] = []
+  for (const r of trips) {
+    const dt: Date | null = r.startTime?.toDate ? r.startTime.toDate() : r.startTime ? new Date(r.startTime) : null
+    const isToday = dt && dt >= start && dt <= end
+    const isActive = r.status === 'pending' || r.status === 'in_progress'
+    if ((isToday || isActive) && !seen.has(r.id)) {
+      seen.add(r.id)
+      result.push(r)
     }
   }
-  return all.sort((a, b) => (a.startTime?.seconds ?? 0) - (b.startTime?.seconds ?? 0))
+  return result.sort((a, b) => (a.startTime?.seconds ?? 0) - (b.startTime?.seconds ?? 0))
 }
 
