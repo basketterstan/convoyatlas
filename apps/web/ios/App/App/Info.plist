@@ -48,6 +48,11 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>fetch</string>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>ConvoyAtlas uses your location to show live tracking to dispatchers.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

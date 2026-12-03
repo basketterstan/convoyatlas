@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
+import { initializeAuth, getAuth, indexedDBLocalPersistence } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 import { getStorage } from 'firebase/storage'
 
@@ -14,6 +14,16 @@ const firebaseConfig = {
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig)
 
-export const auth = getAuth(app)
+// Use indexedDBLocalPersistence so Firebase Auth works in Capacitor WKWebView (iOS)
+function createAuth() {
+  try {
+    return initializeAuth(app, { persistence: indexedDBLocalPersistence })
+  } catch {
+    // initializeAuth throws if auth was already initialized — fall back to getAuth
+    return getAuth(app)
+  }
+}
+
+export const auth = createAuth()
 export const db = getFirestore(app)
 export const storage = getStorage(app)
