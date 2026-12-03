@@ -94,22 +94,18 @@ export default function ChauffeursPage() {
                 key={c.id}
                 type="button"
                 onClick={() => setPanel(isActive ? null : { id: c.id, email: c.email, fullName: c.fullName })}
-                className={`text-left bg-white rounded-xl border p-5 hover:shadow-sm transition-all w-full ${isActive ? 'border-blue-500 ring-1 ring-blue-400' : 'border-slate-200 hover:border-blue-300'}`}
+                className={`bg-white rounded-xl border p-5 hover:shadow-sm transition-all w-full ${isActive ? 'border-blue-500 ring-1 ring-blue-400' : 'border-slate-200 hover:border-blue-300'}`}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isActive ? 'bg-blue-50' : 'bg-slate-100'}`}>
-                      <UserCircle className={`w-6 h-6 ${isActive ? 'text-blue-500' : 'text-slate-500'}`} />
-                    </div>
-                    <div>
-                      <div className="font-semibold text-slate-900">{c.fullName || `(${t('driverName').toLowerCase()})`}</div>
-                      <div className="text-xs text-slate-400 mt-0.5">{c.email}</div>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${c.role === 'admin' ? 'bg-purple-100 text-purple-700' : c.role === 'planner' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
-                          {c.role === 'admin' ? 'Admin' : c.role === 'planner' ? t('planner') : t('driver')}
-                        </span>
-                      </div>
-                    </div>
+                <div className="flex items-center gap-4">
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${isActive ? 'bg-blue-50' : 'bg-slate-100'}`}>
+                    <UserCircle className={`w-7 h-7 ${isActive ? 'text-blue-500' : 'text-slate-400'}`} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 truncate">{c.fullName || `(${t('driverName').toLowerCase()})`}</div>
+                    <div className="text-sm text-slate-400 truncate">{c.email}</div>
+                    <span className={`inline-flex mt-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${c.role === 'admin' ? 'bg-purple-100 text-purple-700' : c.role === 'planner' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'}`}>
+                      {c.role === 'admin' ? 'Admin' : c.role === 'planner' ? t('planner') : t('driver')}
+                    </span>
                   </div>
                 </div>
               </button>
