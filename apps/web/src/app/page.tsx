@@ -2,7 +2,8 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { MapPin, FileText, Calendar, Truck, Radio, CheckCircle, ArrowRight, Star } from 'lucide-react'
+import { useState } from 'react'
+import { MapPin, FileText, Calendar, Truck, Radio, CheckCircle, ArrowRight, Star, Check, Mail, User, MessageSquare, Send } from 'lucide-react'
 
 const features = [
   {
@@ -49,6 +50,88 @@ const steps = [
   { step: '3', title: 'Invoice sent', desc: 'Once completed, a draft invoice is ready to send to your client.' },
 ]
 
+const included = [
+  'Live GPS tracking for all drivers',
+  'Automatic invoices on trip completion',
+  'Weekly planning board',
+  'iOS & Android driver app',
+  'CMR photo capture & signatures',
+  'Multi-language (EN · NL · FR)',
+  'Unlimited trips & invoices',
+  'Client & vehicle management',
+]
+
+function ContactForm() {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [message, setMessage] = useState('')
+  const [sent, setSent] = useState(false)
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    const subject = encodeURIComponent('ConvoyAtlas — Afspraak aanvraag')
+    const body = encodeURIComponent(`Naam: ${name}\nEmail: ${email}\n\n${message}`)
+    window.location.href = `mailto:contact@convoyatlas.com?subject=${subject}&body=${body}`
+    setSent(true)
+  }
+
+  if (sent) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 gap-4">
+        <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center">
+          <Check className="w-7 h-7 text-green-600" />
+        </div>
+        <p className="text-slate-700 font-semibold text-lg">Your email app should open now.</p>
+        <p className="text-slate-500 text-sm">If not, email us directly at <a href="mailto:contact@convoyatlas.com" className="text-blue-600 underline">contact@convoyatlas.com</a></p>
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="relative">
+        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <input
+          type="text"
+          placeholder="Your name"
+          required
+          value={name}
+          onChange={e => setName(e.target.value)}
+          className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        />
+      </div>
+      <div className="relative">
+        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+        <input
+          type="email"
+          placeholder="Your email"
+          required
+          value={email}
+          onChange={e => setEmail(e.target.value)}
+          className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        />
+      </div>
+      <div className="relative">
+        <MessageSquare className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
+        <textarea
+          placeholder="Tell us about your fleet — number of trucks, what you need..."
+          required
+          rows={4}
+          value={message}
+          onChange={e => setMessage(e.target.value)}
+          className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+        />
+      </div>
+      <button
+        type="submit"
+        className="w-full inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 rounded-xl transition-colors"
+      >
+        Send message <Send className="w-4 h-4" />
+      </button>
+    </form>
+  )
+}
+
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-white text-slate-900">
@@ -59,13 +142,18 @@ export default function LandingPage() {
             <Image src="/logo.png" alt="ConvoyAtlas" width={36} height={36} className="rounded-lg" />
             <span className="font-bold text-slate-900 text-lg">ConvoyAtlas</span>
           </div>
+          <div className="hidden sm:flex items-center gap-6 text-sm font-medium text-slate-600">
+            <a href="#features" className="hover:text-slate-900 transition-colors">Features</a>
+            <a href="#pricing" className="hover:text-slate-900 transition-colors">Pricing</a>
+            <a href="#contact" className="hover:text-slate-900 transition-colors">Contact</a>
+          </div>
           <div className="flex items-center gap-3">
-            <Link href="/login" className="text-sm text-slate-600 hover:text-slate-900 font-medium transition-colors">
+            <Link href="/login" className="text-sm text-slate-600 hover:text-slate-900 font-medium transition-colors hidden sm:block">
               Log in
             </Link>
-            <Link href="/register" className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-              Get started <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <a href="#contact" className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+              Book a demo <ArrowRight className="w-3.5 h-3.5" />
+            </a>
           </div>
         </div>
       </nav>
@@ -88,14 +176,14 @@ export default function LandingPage() {
             <Link href="/register" className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-8 py-3.5 rounded-xl text-base transition-colors shadow-lg shadow-blue-200">
               Start for free <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link href="/login" className="inline-flex items-center justify-center gap-2 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold px-8 py-3.5 rounded-xl text-base transition-colors">
-              Log in to dashboard
-            </Link>
+            <a href="#contact" className="inline-flex items-center justify-center gap-2 border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold px-8 py-3.5 rounded-xl text-base transition-colors">
+              Book a demo
+            </a>
           </div>
         </div>
       </section>
 
-      {/* App preview */}
+      {/* Stats bar */}
       <section className="py-16 px-6 bg-slate-900">
         <div className="max-w-5xl mx-auto text-center">
           <div className="bg-slate-800 rounded-2xl p-8 border border-slate-700">
@@ -118,7 +206,7 @@ export default function LandingPage() {
       </section>
 
       {/* Features */}
-      <section className="py-24 px-6">
+      <section id="features" className="py-24 px-6">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
             <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4">Everything your fleet needs</h2>
@@ -164,6 +252,77 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Pricing */}
+      <section id="pricing" className="py-24 px-6">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4">Simple, transparent pricing</h2>
+            <p className="text-lg text-slate-500">One plan. Everything included. No hidden fees.</p>
+          </div>
+          <div className="max-w-md mx-auto">
+            <div className="bg-white border-2 border-blue-500 rounded-2xl p-8 shadow-xl shadow-blue-100 relative">
+              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
+                <span className="bg-blue-600 text-white text-xs font-bold px-4 py-1.5 rounded-full">Most popular</span>
+              </div>
+              <div className="text-center mb-8">
+                <div className="text-sm text-slate-500 font-medium mb-1">Starting from</div>
+                <div className="flex items-end justify-center gap-1">
+                  <span className="text-5xl font-extrabold text-slate-900">€79</span>
+                  <span className="text-slate-500 text-lg mb-2">/month</span>
+                </div>
+                <p className="text-sm text-slate-500 mt-2">Per company · Cancel anytime</p>
+              </div>
+              <ul className="space-y-3 mb-8">
+                {included.map(item => (
+                  <li key={item} className="flex items-center gap-3 text-sm text-slate-700">
+                    <div className="w-5 h-5 bg-blue-50 rounded-full flex items-center justify-center flex-shrink-0">
+                      <Check className="w-3 h-3 text-blue-600" />
+                    </div>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <Link href="/register" className="w-full inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 rounded-xl transition-colors">
+                Get started <ArrowRight className="w-4 h-4" />
+              </Link>
+              <p className="text-center text-xs text-slate-400 mt-4">Questions? <a href="#contact" className="text-blue-600 hover:underline">Contact us</a></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Contact */}
+      <section id="contact" className="py-24 px-6 bg-slate-50">
+        <div className="max-w-5xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <div>
+              <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4">Book a free demo</h2>
+              <p className="text-lg text-slate-500 mb-8 leading-relaxed">
+                We&apos;ll walk you through ConvoyAtlas and set up your account together.
+                No commitment, no sales pressure — just a 30-minute call.
+              </p>
+              <div className="space-y-4">
+                {[
+                  { icon: CheckCircle, text: 'Live walkthrough of all features' },
+                  { icon: CheckCircle, text: 'We help onboard your first driver' },
+                  { icon: CheckCircle, text: 'Answer all your questions' },
+                  { icon: CheckCircle, text: 'Get started the same day' },
+                ].map(item => (
+                  <div key={item.text} className="flex items-center gap-3">
+                    <item.icon className="w-5 h-5 text-blue-600 flex-shrink-0" />
+                    <span className="text-slate-700">{item.text}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
+              <h3 className="font-bold text-slate-900 mb-6 text-lg">Send us a message</h3>
+              <ContactForm />
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="py-24 px-6 bg-blue-600">
         <div className="max-w-3xl mx-auto text-center">
@@ -173,9 +332,14 @@ export default function LandingPage() {
           <p className="text-blue-100 text-lg mb-10">
             Join transport companies already using ConvoyAtlas to manage their fleet and invoicing.
           </p>
-          <Link href="/register" className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-blue-600 font-bold px-10 py-4 rounded-xl text-lg transition-colors shadow-xl">
-            Get started for free <ArrowRight className="w-5 h-5" />
-          </Link>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <Link href="/register" className="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-blue-600 font-bold px-10 py-4 rounded-xl text-lg transition-colors shadow-xl">
+              Get started for free <ArrowRight className="w-5 h-5" />
+            </Link>
+            <a href="#contact" className="inline-flex items-center justify-center gap-2 border-2 border-white/40 hover:border-white/70 text-white font-bold px-10 py-4 rounded-xl text-lg transition-colors">
+              Book a demo
+            </a>
+          </div>
         </div>
       </section>
 
@@ -188,8 +352,10 @@ export default function LandingPage() {
           </div>
           <p className="text-sm text-slate-400">© {new Date().getFullYear()} ConvoyAtlas. All rights reserved.</p>
           <div className="flex gap-5 text-sm text-slate-400">
+            <a href="#features" className="hover:text-slate-700 transition-colors">Features</a>
+            <a href="#pricing" className="hover:text-slate-700 transition-colors">Pricing</a>
+            <a href="#contact" className="hover:text-slate-700 transition-colors">Contact</a>
             <Link href="/login" className="hover:text-slate-700 transition-colors">Login</Link>
-            <Link href="/register" className="hover:text-slate-700 transition-colors">Register</Link>
           </div>
         </div>
       </footer>
