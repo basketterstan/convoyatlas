@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import {
-  Trash2, MapPin, CheckCircle2, Clock, ArrowRight, Camera, PenLine, X,
-  Navigation, Phone, Plus, Minus, ChevronLeft, Package,
+  Trash2, MapPin, CheckCircle2, Camera, PenLine, X,
+  Navigation, Phone, Plus, Minus, ChevronLeft, Package, MessageCircle, Send,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { getTrip, deleteTrip, updateTripStops, updateTrip } from '@/lib/firestore'
+import { getTrip, deleteTrip, updateTripStops, updateTrip, sendTripMessage, onTripSnapshot } from '@/lib/firestore'
 import { storage } from '@/lib/firebase'
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { RitForm } from '@/components/forms/RitForm'
@@ -300,22 +300,44 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
   const [saving, setSaving] = useState<string | null>(null)
   const [doneModal, setDoneModal] = useState<Stop | null>(null)
   const [tripStatus, setTripStatus] = useState(rit.status ?? 'planned')
+  const [tripError, setTripError] = useState<string | null>(null)
+  const [incomingMsg, setIncomingMsg] = useState<any>(null)
+  const seenMsgIds = useRef(new Set<string>((rit.messages ?? []).map((m: any) => m.id)))
+
+  // Sync realtime snapshot updates to local state
+  useEffect(() => { setStops(rit.stops ?? []) }, [rit.stops])
+  useEffect(() => { setTripStatus(rit.status ?? 'planned') }, [rit.status])
+  useEffect(() => {
+    for (const msg of (rit.messages ?? []) as any[]) {
+      if (!seenMsgIds.current.has(msg.id)) {
+        seenMsgIds.current.add(msg.id)
+        setIncomingMsg(msg)
+      }
+    }
+  }, [rit.messages])
 
   const date = rit.startTime?.toDate ? rit.startTime.toDate() : rit.startTime ? new Date(rit.startTime) : null
   const lbl = (nl: string, fr: string, en: string) => lang === 'nl' ? nl : lang === 'fr' ? fr : en
 
   const doneCount = stops.filter(s => s.status === 'done').length
   const totalStops = stops.length
+  const remaining = totalStops - doneCount
   const activeStop = stops.find(s => s.status === 'arrived') ?? stops.find(s => s.status === 'pending')
+  const allDone = stops.length > 0 && stops.every(s => s.status === 'done')
 
   async function markStop(stopId: string, newStatus: StopStatus, extra: Partial<Stop> = {}) {
     setSaving(stopId)
     const extra2: Partial<Stop> = { ...extra }
     if (newStatus === 'arrived' && !extra2.arrivalTime) extra2.arrivalTime = new Date().toISOString()
     const updated = stops.map(s => s.id === stopId ? { ...s, status: newStatus, ...extra2 } : s)
-    await updateTripStops(companyId, rit.id, updated)
-    setStops(updated)
-    setSaving(null)
+    try {
+      await updateTripStops(companyId, rit.id, updated)
+      setStops(updated)
+    } catch {
+      setTripError(lbl('Kon stop niet bijwerken. Probeer opnieuw.', 'Impossible de mettre à jour. Réessayez.', 'Could not update stop. Try again.'))
+    } finally {
+      setSaving(null)
+    }
   }
 
   async function handleDoneConfirm(data: Partial<Stop>) {
@@ -326,63 +348,118 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
 
   async function startTrip() {
     setSaving('trip')
-    await updateTrip(companyId, rit.id, { status: 'in_progress' })
-    setTripStatus('in_progress')
-    setSaving(null)
+    setTripError(null)
+    try {
+      await updateTrip(companyId, rit.id, { status: 'in_progress', actualStartTime: new Date().toISOString() })
+      setTripStatus('in_progress')
+    } catch {
+      setTripError(lbl('Kon rit niet starten. Probeer opnieuw.', 'Impossible de démarrer. Réessayez.', 'Could not start trip. Try again.'))
+    } finally {
+      setSaving(null)
+    }
   }
 
   async function finishTrip() {
     if (!confirm(lbl('Rit afsluiten?', 'Terminer le trajet?', 'Finish trip?'))) return
     setSaving('trip')
-    await updateTrip(companyId, rit.id, { status: 'completed' })
-    setTripStatus('completed')
-    setSaving(null)
-    router.push('/dashboard/vandaag')
+    setTripError(null)
+    try {
+      await updateTrip(companyId, rit.id, { status: 'completed' })
+      setTripStatus('completed')
+      router.push('/dashboard/vandaag')
+    } catch {
+      setTripError(lbl('Kon rit niet afsluiten. Probeer opnieuw.', 'Impossible de terminer. Réessayez.', 'Could not finish trip. Try again.'))
+    } finally {
+      setSaving(null)
+    }
   }
 
-  const allDone = stops.length > 0 && stops.every(s => s.status === 'done')
+  const isActive = tripStatus === 'in_progress'
+  const headerBg = isActive ? 'bg-gradient-to-b from-blue-700 to-blue-600' : 'bg-slate-900'
 
   return (
     <div className="min-h-screen bg-slate-100">
       {/* Header */}
-      <div className="bg-slate-900 text-white px-5 pt-10 pb-5">
-        <div className="flex items-center gap-3 mb-4">
-          <button onClick={() => router.push('/dashboard/vandaag')} className="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 active:bg-white/20">
+      <div className={`${headerBg} text-white px-5 pt-10 pb-6 transition-colors`}>
+        <div className="flex items-center gap-3 mb-5">
+          <button onClick={() => router.push('/dashboard/vandaag')} className="w-9 h-9 flex items-center justify-center rounded-full bg-white/10 active:bg-white/20 flex-shrink-0">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="flex-1 min-w-0">
-            <h1 className="font-bold text-base truncate">{rit.clientName ?? lbl('Rit details', 'Détails trajet', 'Trip details')}</h1>
-            {date && <p className="text-slate-400 text-xs mt-0.5">
-              {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-              {rit.durationMinutes && (() => {
-                const eta = new Date(date.getTime() + rit.durationMinutes * 60_000)
-                return ` → ${eta.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-              })()}
-            </p>}
+            {isActive && (
+              <div className="flex items-center gap-1.5 mb-0.5">
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+                <span className="text-[11px] font-bold text-blue-200 uppercase tracking-widest">
+                  {lbl('Rit actief', 'Trajet actif', 'Trip active')}
+                </span>
+              </div>
+            )}
+            <h1 className="font-bold text-lg truncate leading-tight">
+              {rit.clientName ?? lbl('Rit details', 'Détails trajet', 'Trip details')}
+            </h1>
+            {date && !isActive && (
+              <p className="text-slate-400 text-xs mt-0.5">
+                {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                {rit.durationMinutes && (() => {
+                  const eta = new Date(date.getTime() + rit.durationMinutes * 60_000)
+                  return ` → ${eta.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                })()}
+              </p>
+            )}
           </div>
-          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-            tripStatus === 'in_progress' ? 'bg-blue-500/20 text-blue-300' :
-            tripStatus === 'completed' ? 'bg-green-500/20 text-green-300' :
-            'bg-slate-700 text-slate-400'
-          }`}>
-            {tripStatus === 'in_progress' ? lbl('Actief', 'Actif', 'Active') :
-             tripStatus === 'completed' ? lbl('Klaar', 'Terminé', 'Done') :
-             lbl('Niet gestart', 'Pas commencé', 'Not started')}
-          </span>
+          {!isActive && (
+            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full flex-shrink-0 ${
+              tripStatus === 'completed' ? 'bg-green-500/20 text-green-300' : 'bg-slate-700 text-slate-400'
+            }`}>
+              {tripStatus === 'completed' ? lbl('Klaar', 'Terminé', 'Done') : lbl('Niet gestart', 'Pas commencé', 'Not started')}
+            </span>
+          )}
         </div>
 
-        {/* Progress bar */}
-        {totalStops > 0 && (
+        {/* Active trip: big stops counter */}
+        {isActive && totalStops > 0 && (
+          <div className="bg-white/10 rounded-2xl p-4">
+            <div className="flex items-end justify-between mb-3">
+              <div>
+                <div className="text-5xl font-black leading-none">{remaining}</div>
+                <div className="text-blue-200 text-sm mt-1">
+                  {lbl('stops resterend', 'arrêts restants', 'stops remaining')}
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-2xl font-bold">{doneCount}<span className="text-blue-300 font-normal text-lg">/{totalStops}</span></div>
+                <div className="text-blue-200 text-sm">{lbl('afgerond', 'terminés', 'done')}</div>
+              </div>
+            </div>
+            <div className="h-2.5 bg-white/10 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-green-400 rounded-full transition-all duration-500"
+                style={{ width: `${(doneCount / totalStops) * 100}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Active trip: no stops */}
+        {isActive && totalStops === 0 && (
+          <div className="bg-white/10 rounded-2xl px-4 py-3 flex items-center gap-3">
+            <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse flex-shrink-0" />
+            <div>
+              <div className="font-bold">{lbl('Onderweg', 'En route', 'On the way')}</div>
+              {rit.distanceKm && <div className="text-blue-200 text-sm">{rit.distanceKm} km</div>}
+            </div>
+          </div>
+        )}
+
+        {/* Not started: compact progress bar if stops */}
+        {!isActive && totalStops > 0 && (
           <div>
             <div className="flex justify-between text-xs text-slate-400 mb-1.5">
               <span>{doneCount}/{totalStops} {lbl('stops', 'arrêts', 'stops')}</span>
               {rit.distanceKm && <span>{rit.distanceKm} km</span>}
             </div>
             <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-blue-500 rounded-full transition-all"
-                style={{ width: `${totalStops > 0 ? (doneCount / totalStops) * 100 : 0}%` }}
-              />
+              <div className="h-full bg-blue-500 rounded-full transition-all" style={{ width: `${(doneCount / totalStops) * 100}%` }} />
             </div>
           </div>
         )}
@@ -394,11 +471,14 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
           <button
             onClick={startTrip}
             disabled={saving === 'trip'}
-            className="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-blue-200 active:bg-blue-700"
+            className="w-full bg-blue-600 text-white font-bold py-5 rounded-2xl flex items-center justify-center gap-3 shadow-lg shadow-blue-200 active:bg-blue-700 disabled:opacity-60 text-lg"
           >
-            <span>▶</span>
+            <span className="text-xl">▶</span>
             {saving === 'trip' ? '...' : lbl('Rit starten', 'Démarrer trajet', 'Start trip')}
           </button>
+        )}
+        {tripError && (
+          <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3">{tripError}</div>
         )}
 
         {/* Route info */}
@@ -417,10 +497,10 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
           </div>
         )}
 
-        {/* Live map */}
-        {tripStatus === 'in_progress' && activeStop && (
+        {/* Live map — always shown when trip is active so location is tracked */}
+        {isActive && (
           <MapTracker
-            stopAddress={activeStop.address}
+            stopAddress={activeStop?.address ?? null}
             companyId={companyId}
             driverId={profile?.id}
             driverName={profile?.fullName}
@@ -431,37 +511,38 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
         )}
 
         {/* Stops */}
-        <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider px-1">
-          {lbl('Stoppunten', 'Arrêts', 'Stops')}
-        </h2>
+        {totalStops > 0 && (
+          <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider px-1">
+            {lbl('Stoppunten', 'Arrêts', 'Stops')}
+          </h2>
+        )}
 
-        {stops.length === 0 && (
+        {stops.length === 0 && tripStatus !== 'pending' && tripStatus !== 'planned' && (
           <div className="bg-white rounded-2xl p-6 text-center text-slate-400 text-sm shadow-sm">
             {lbl('Geen stops', 'Pas d\'arrêts', 'No stops')}
           </div>
         )}
 
         {stops.map((stop, i) => {
-          const isActive = stop.status === 'arrived'
+          const isStopActive = stop.status === 'arrived'
           const isDone = stop.status === 'done'
-          const isNext = !isDone && !isActive && stops.slice(0, i).every(s => s.status === 'done')
+          const isNext = !isDone && !isStopActive && stops.slice(0, i).every(s => s.status === 'done')
 
           return (
             <div
               key={stop.id}
               className={`bg-white rounded-2xl shadow-sm overflow-hidden transition-all ${
-                isActive ? 'ring-2 ring-blue-500' : ''
+                isStopActive ? 'ring-2 ring-blue-500' : ''
               } ${isDone ? 'opacity-60' : ''}`}
             >
               <div className="px-4 py-3">
                 <div className="flex items-start gap-3">
-                  {/* Status dot */}
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${
-                    isDone ? 'bg-green-100' : isActive ? 'bg-blue-100' : 'bg-slate-100'
+                    isDone ? 'bg-green-100' : isStopActive ? 'bg-blue-100' : 'bg-slate-100'
                   }`}>
                     {isDone
                       ? <CheckCircle2 className="w-4 h-4 text-green-600" />
-                      : <span className={`text-xs font-bold ${isActive ? 'text-blue-600' : 'text-slate-400'}`}>{i + 1}</span>
+                      : <span className={`text-xs font-bold ${isStopActive ? 'text-blue-600' : 'text-slate-400'}`}>{i + 1}</span>
                     }
                   </div>
 
@@ -472,7 +553,7 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
                       }`}>
                         {stop.type === 'loading' ? lbl('Laden', 'Chargement', 'Loading') : lbl('Lossen', 'Déchargement', 'Unloading')}
                       </span>
-                      {isActive && (
+                      {isStopActive && (
                         <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 rounded-full font-semibold">
                           {lbl('Huidig', 'Actuel', 'Current')}
                         </span>
@@ -480,25 +561,18 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
                     </div>
                     <p className="text-sm font-semibold text-slate-900 leading-tight">{stop.address}</p>
 
-                    {/* Done metadata */}
                     {isDone && (
                       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-400">
-                        {stop.pallets != null && stop.pallets > 0 && (
-                          <span>{stop.pallets} {lbl('pallets', 'palettes', 'pallets')}</span>
-                        )}
+                        {stop.pallets != null && stop.pallets > 0 && <span>{stop.pallets} {lbl('pallets', 'palettes', 'pallets')}</span>}
                         {stop.receiverName && <span>{stop.receiverName}</span>}
-                        {stop.cmrPhotoUrls && stop.cmrPhotoUrls.length > 0 && (
-                          <span>{stop.cmrPhotoUrls.length} CMR</span>
-                        )}
+                        {stop.cmrPhotoUrls && stop.cmrPhotoUrls.length > 0 && <span>{stop.cmrPhotoUrls.length} CMR</span>}
                       </div>
                     )}
 
-                    {/* Navigate button */}
                     {!isDone && (
                       <a
                         href={`https://maps.google.com/?q=${encodeURIComponent(stop.address)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        target="_blank" rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs text-blue-600 font-medium mt-1.5"
                       >
                         <Navigation className="w-3 h-3" />
@@ -508,21 +582,19 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
                   </div>
                 </div>
 
-                {/* Action buttons for active stop */}
-                {isActive && (
-                  <div className="mt-3 flex gap-2">
+                {isStopActive && (
+                  <div className="mt-3">
                     <button
                       onClick={() => setDoneModal(stop)}
                       disabled={saving === stop.id}
-                      className="flex-1 bg-green-600 text-white font-bold py-3 rounded-xl text-sm active:bg-green-700 disabled:opacity-50"
+                      className="w-full bg-green-600 text-white font-bold py-3.5 rounded-xl text-sm active:bg-green-700 disabled:opacity-50"
                     >
                       {saving === stop.id ? '...' : lbl('Stop afronden', "Terminer l'arrêt", 'Complete stop')}
                     </button>
                   </div>
                 )}
 
-                {/* Arrive button for next pending stop */}
-                {isNext && tripStatus === 'in_progress' && (
+                {isNext && isActive && (
                   <div className="mt-3">
                     <button
                       onClick={() => markStop(stop.id, 'arrived')}
@@ -539,7 +611,7 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
         })}
 
         {/* Finish trip / Contact */}
-        <div className="space-y-2 pb-4">
+        <div className="space-y-2 pb-6">
           {rit.phone && (
             <a
               href={`tel:${rit.phone}`}
@@ -550,13 +622,13 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
             </a>
           )}
 
-          {allDone && tripStatus === 'in_progress' && (
+          {(allDone || stops.length === 0) && isActive && (
             <button
               onClick={finishTrip}
               disabled={saving === 'trip'}
-              className="w-full bg-green-600 text-white font-bold py-4 rounded-2xl text-sm shadow-lg shadow-green-200 active:bg-green-700 disabled:opacity-50"
+              className="w-full bg-green-600 text-white font-bold py-5 rounded-2xl text-lg shadow-lg shadow-green-200 active:bg-green-700 disabled:opacity-50"
             >
-              {saving === 'trip' ? '...' : lbl('Rit afsluiten', 'Terminer le trajet', 'Finish trip')}
+              {saving === 'trip' ? '...' : lbl('✓  Rit afsluiten', '✓  Terminer le trajet', '✓  Finish trip')}
             </button>
           )}
         </div>
@@ -572,6 +644,32 @@ function DriverTripView({ rit, companyId, profile }: { rit: any; companyId: stri
           onCancel={() => setDoneModal(null)}
         />
       )}
+
+      {/* Incoming message overlay */}
+      {incomingMsg && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/70">
+          <div className="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl">
+            <div className="text-center mb-5">
+              <div className="w-16 h-16 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                <MessageCircle className="w-8 h-8 text-blue-600" />
+              </div>
+              <div className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">
+                {lbl('Bericht van kantoor', 'Message du bureau', 'Message from office')}
+              </div>
+              <div className="text-sm text-slate-500 font-medium">{incomingMsg.fromName}</div>
+            </div>
+            <div className="bg-blue-50 border border-blue-100 rounded-2xl px-5 py-4 mb-5">
+              <p className="text-slate-900 font-semibold text-center text-xl leading-snug">{incomingMsg.text}</p>
+            </div>
+            <button
+              onClick={() => setIncomingMsg(null)}
+              className="w-full bg-blue-600 text-white font-bold py-4 rounded-2xl text-base active:bg-blue-700"
+            >
+              {lbl('Gelezen ✓', 'Lu ✓', 'Read ✓')}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -585,10 +683,13 @@ export function RitDetailClient() {
   const { t, lang } = useLang()
   const [rit, setRit] = useState<any>(null)
   const [deleting, setDeleting] = useState(false)
+  const [msgText, setMsgText] = useState('')
+  const [msgSending, setMsgSending] = useState(false)
 
   useEffect(() => {
     if (!profile?.companyId) return
-    getTrip(profile.companyId, id).then(r => setRit(r ? { ...r, id } : null))
+    // realtime for all — driver gets message overlays, admin sees live status
+    return onTripSnapshot(profile.companyId, id, setRit)
   }, [profile?.companyId, id])
 
   async function handleDelete() {
@@ -601,6 +702,17 @@ export function RitDetailClient() {
     router.push('/dashboard/ritten')
   }
 
+  async function handleSendMessage() {
+    if (!msgText.trim() || !profile?.companyId) return
+    setMsgSending(true)
+    try {
+      await sendTripMessage(profile.companyId, id, msgText.trim(), profile.fullName ?? 'Admin')
+      setMsgText('')
+    } finally {
+      setMsgSending(false)
+    }
+  }
+
   if (!rit) return <div className="p-8 text-slate-400">{t('loading')}</div>
 
   if (profile?.role === 'driver') {
@@ -608,8 +720,8 @@ export function RitDetailClient() {
   }
 
   return (
-    <div className="p-8 max-w-2xl">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-8 max-w-2xl space-y-6">
+      <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-slate-900">{t('editTrip')}</h1>
         <button onClick={handleDelete} disabled={deleting} className="inline-flex items-center gap-2 px-3 py-2 text-sm text-red-600 border border-red-200 rounded-lg hover:bg-red-50 disabled:opacity-50 transition-colors">
           <Trash2 className="w-4 h-4" />
@@ -617,6 +729,51 @@ export function RitDetailClient() {
         </button>
       </div>
       <div className="bg-white rounded-xl border border-slate-200 p-6"><RitForm initial={rit} /></div>
+
+      {/* Message section — only for active trips */}
+      {rit.status === 'in_progress' && (
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <MessageCircle className="w-4 h-4 text-blue-600" />
+            <h2 className="text-base font-semibold text-slate-900">
+              {lang === 'nl' ? 'Bericht sturen naar chauffeur' : lang === 'fr' ? 'Envoyer un message au chauffeur' : 'Send message to driver'}
+            </h2>
+          </div>
+
+          {/* Message history */}
+          {(rit.messages ?? []).length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200 p-4 mb-3 space-y-2 max-h-48 overflow-y-auto">
+              {(rit.messages ?? []).map((msg: any) => (
+                <div key={msg.id} className="bg-blue-50 rounded-lg px-3 py-2">
+                  <div className="text-xs text-slate-400 mb-0.5">
+                    {msg.fromName} · {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </div>
+                  <div className="text-sm font-medium text-slate-900">{msg.text}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={msgText}
+              onChange={e => setMsgText(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && !msgSending && handleSendMessage()}
+              placeholder={lang === 'nl' ? 'Typ een bericht...' : lang === 'fr' ? 'Tapez un message...' : 'Type a message...'}
+              className="flex-1 border border-slate-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <button
+              onClick={handleSendMessage}
+              disabled={!msgText.trim() || msgSending}
+              className="px-4 py-2.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 flex items-center gap-1.5"
+            >
+              <Send className="w-4 h-4" />
+              {msgSending ? '...' : lang === 'nl' ? 'Stuur' : lang === 'fr' ? 'Envoyer' : 'Send'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

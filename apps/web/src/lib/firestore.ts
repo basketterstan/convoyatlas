@@ -135,6 +135,18 @@ export async function updateTripStops(companyId: string, tripId: string, stops: 
   await updateDoc(doc(db, 'companies', companyId, 'trips', tripId), { stops })
 }
 
+export async function sendTripMessage(companyId: string, tripId: string, text: string, fromName: string) {
+  const msg = { id: crypto.randomUUID(), text, fromName, createdAt: new Date().toISOString() }
+  const existing = (await getDoc(doc(db, 'companies', companyId, 'trips', tripId))).data()?.messages ?? []
+  await updateDoc(doc(db, 'companies', companyId, 'trips', tripId), { messages: [...existing, msg] })
+}
+
+export function onTripSnapshot(companyId: string, tripId: string, cb: (data: any) => void): Unsubscribe {
+  return onSnapshot(doc(db, 'companies', companyId, 'trips', tripId), snap => {
+    if (snap.exists()) cb({ id: snap.id, ...snap.data() })
+  })
+}
+
 export async function getCompletedTripsByClient(companyId: string, clientId: string) {
   const snap = await getDocs(
     query(col(companyId, 'trips'), where('clientId', '==', clientId), where('status', '==', 'completed'), orderBy('startTime', 'desc'))
