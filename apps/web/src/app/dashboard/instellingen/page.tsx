@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react'
 import { signOut } from 'firebase/auth'
 import { useRouter } from 'next/navigation'
-import { auth } from '@/lib/firebase'
+import { auth, app } from '@/lib/firebase'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { getCompany } from '@/lib/firestore'
 import { BedrijfForm } from '@/components/forms/BedrijfForm'
-import { LogOut, User, Truck, Globe } from 'lucide-react'
+import { getFunctions, httpsCallable } from 'firebase/functions'
+import { LogOut, User, Truck, Globe, CreditCard, ExternalLink, CheckCircle2 } from 'lucide-react'
 
 function DriverProfile() {
   const { profile } = useAuth()
@@ -101,6 +102,8 @@ export default function InstellingenPage() {
   const { profile } = useAuth()
   const { t } = useLang()
   const [company, setCompany] = useState<any>(null)
+  const [subLoading, setSubLoading] = useState(false)
+  const [connectLoading, setConnectLoading] = useState(false)
 
   useEffect(() => {
     if (!profile?.companyId) return
@@ -111,13 +114,114 @@ export default function InstellingenPage() {
     return <DriverProfile />
   }
 
+  async function handleSubscribe() {
+    if (!profile?.companyId) return
+    setSubLoading(true)
+    try {
+      const fns = getFunctions(app, 'europe-west1')
+      const fn = httpsCallable(fns, 'createCheckoutSession')
+      const res: any = await fn({ companyId: profile.companyId })
+      window.location.href = res.data.url
+    } catch {
+      setSubLoading(false)
+    }
+  }
+
+  async function handleManageSubscription() {
+    if (!profile?.companyId) return
+    setSubLoading(true)
+    try {
+      const fns = getFunctions(app, 'europe-west1')
+      const fn = httpsCallable(fns, 'createCustomerPortalSession')
+      const res: any = await fn({ companyId: profile.companyId })
+      window.location.href = res.data.url
+    } catch {
+      setSubLoading(false)
+    }
+  }
+
+  async function handleConnectStripe() {
+    if (!profile?.companyId) return
+    setConnectLoading(true)
+    try {
+      const fns = getFunctions(app, 'europe-west1')
+      const fn = httpsCallable(fns, 'createConnectOnboarding')
+      const res: any = await fn({ companyId: profile.companyId })
+      window.location.href = res.data.url
+    } catch {
+      setConnectLoading(false)
+    }
+  }
+
+  const subStatus = company?.subscription?.status
+  const isSubscribed = subStatus === 'active' || subStatus === 'trialing'
+  const isConnected = company?.stripeConnectOnboarded === true
+
   return (
-    <div className="p-8 max-w-xl">
-      <h1 className="text-2xl font-bold text-slate-900 mb-2">{t('settingsTitle')}</h1>
-      <p className="text-slate-500 mb-6">{t('settingsSubtitle')}</p>
-      {!company ? <div className="text-slate-400 text-sm">{t('loading')}</div> : (
-        <div className="bg-white rounded-xl border border-slate-200 p-6"><BedrijfForm initial={company} /></div>
-      )}
+    <div className="p-8 max-w-xl space-y-8">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900 mb-2">{t('settingsTitle')}</h1>
+        <p className="text-slate-500 mb-6">{t('settingsSubtitle')}</p>
+        {!company ? <div className="text-slate-400 text-sm">{t('loading')}</div> : (
+          <div className="bg-white rounded-xl border border-slate-200 p-6"><BedrijfForm initial={company} /></div>
+        )}
+      </div>
+
+      {/* Subscription */}
+      <div>
+        <h2 className="text-lg font-semibold text-slate-900 mb-1">{t('subscriptionTitle')}</h2>
+        <p className="text-slate-500 text-sm mb-4">{t('subscriptionSubtitle')}</p>
+        <div className="bg-white rounded-xl border border-slate-200 p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <CreditCard className="w-5 h-5 text-slate-400" />
+            <span className={`text-sm font-medium ${isSubscribed ? 'text-green-700' : 'text-slate-500'}`}>
+              {isSubscribed ? t('planActive') : t('planInactive')}
+            </span>
+          </div>
+          {isSubscribed ? (
+            <button
+              onClick={handleManageSubscription}
+              disabled={subLoading}
+              className="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50 disabled:opacity-60"
+            >
+              <ExternalLink className="w-4 h-4" />
+              {subLoading ? '...' : t('manageSubscription')}
+            </button>
+          ) : (
+            <button
+              onClick={handleSubscribe}
+              disabled={subLoading}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm disabled:opacity-60"
+            >
+              <CreditCard className="w-4 h-4" />
+              {subLoading ? '...' : t('subscribeTo')}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Stripe Connect */}
+      <div>
+        <h2 className="text-lg font-semibold text-slate-900 mb-1">{t('stripeConnectTitle')}</h2>
+        <p className="text-slate-500 text-sm mb-4">{t('stripeConnectSubtitle')}</p>
+        <div className="bg-white rounded-xl border border-slate-200 p-6">
+          {isConnected ? (
+            <div className="flex items-center gap-2 text-green-700">
+              <CheckCircle2 className="w-5 h-5" />
+              <span className="text-sm font-medium">{t('stripeConnectActive')}</span>
+            </div>
+          ) : (
+            <button
+              onClick={handleConnectStripe}
+              disabled={connectLoading}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm disabled:opacity-60"
+            >
+              <ExternalLink className="w-4 h-4" />
+              {connectLoading ? t('stripeConnecting') : t('stripeConnectBtn')}
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   )
 }

@@ -1,16 +1,21 @@
 import { onDocumentCreated, onDocumentUpdated, FirestoreEvent, QueryDocumentSnapshot, Change } from 'firebase-functions/v2/firestore'
-import { onCall, HttpsError } from 'firebase-functions/v2/https'
+import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https'
 import { defineSecret } from 'firebase-functions/params'
 import { initializeApp } from 'firebase-admin/app'
-import { getFirestore } from 'firebase-admin/firestore'
+import { getFirestore, Timestamp as AdminTimestamp } from 'firebase-admin/firestore'
 import { Resend } from 'resend'
 import * as https from 'https'
+import Stripe from 'stripe'
 
 initializeApp()
 
 const resendApiKey = defineSecret('RESEND_API_KEY')
 const storecoveApiKey = defineSecret('STORECOVE_API_KEY')
 const storecoveLegalEntityId = defineSecret('STORECOVE_LEGAL_ENTITY_ID')
+const stripeSecretKey = defineSecret('STRIPE_SECRET_KEY')
+const stripeWebhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET')
+const stripeConnectWebhookSecret = defineSecret('STRIPE_CONNECT_WEBHOOK_SECRET')
+const stripePriceId = defineSecret('STRIPE_PRICE_ID')
 
 // ─── Contact form — send notification emails ──────────────────────────────────
 
@@ -332,5 +337,262 @@ export const sendPeppolInvoice = onCall(
     }
 
     return { success: true }
+  }
+)
+
+// ─── Stripe: Create Checkout Session (subscription) ──────────────────────────
+
+export const createCheckoutSession = onCall(
+  { secrets: [stripeSecretKey, stripePriceId], region: 'europe-west1' },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Login required')
+    const { companyId, returnUrl } = request.data as { companyId: string; returnUrl: string }
+    if (!companyId) throw new HttpsError('invalid-argument', 'companyId required')
+
+    const stripe = new Stripe(stripeSecretKey.value())
+    const db = getFirestore()
+    const compSnap = await db.doc(`companies/${companyId}`).get()
+    const company = compSnap.data()!
+
+    let customerId: string = company.stripeCustomerId ?? ''
+    if (!customerId) {
+      const customer = await stripe.customers.create({
+        email: company.email ?? request.auth.token.email ?? '',
+        name: company.name ?? '',
+        metadata: { companyId },
+      })
+      customerId = customer.id
+      await db.doc(`companies/${companyId}`).update({ stripeCustomerId: customerId })
+    }
+
+    const session = await stripe.checkout.sessions.create({
+      customer: customerId,
+      mode: 'subscription',
+      line_items: [{ price: stripePriceId.value(), quantity: 1 }],
+      success_url: `${returnUrl}?stripe=success`,
+      cancel_url: `${returnUrl}?stripe=cancel`,
+      allow_promotion_codes: true,
+      billing_address_collection: 'required',
+      tax_id_collection: { enabled: true },
+      automatic_tax: { enabled: true },
+      metadata: { companyId },
+    })
+
+    return { url: session.url }
+  }
+)
+
+// ─── Stripe: Create Customer Portal Session ───────────────────────────────────
+
+export const createCustomerPortalSession = onCall(
+  { secrets: [stripeSecretKey], region: 'europe-west1' },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Login required')
+    const { companyId, returnUrl } = request.data as { companyId: string; returnUrl: string }
+
+    const stripe = new Stripe(stripeSecretKey.value())
+    const db = getFirestore()
+    const compSnap = await db.doc(`companies/${companyId}`).get()
+    const customerId = compSnap.data()?.stripeCustomerId
+    if (!customerId) throw new HttpsError('not-found', 'No Stripe customer found')
+
+    const session = await stripe.billingPortal.sessions.create({
+      customer: customerId,
+      return_url: returnUrl,
+    })
+    return { url: session.url }
+  }
+)
+
+// ─── Stripe: Subscription webhook ────────────────────────────────────────────
+
+export const stripeWebhook = onRequest(
+  { secrets: [stripeSecretKey, stripeWebhookSecret], region: 'europe-west1' },
+  async (req, res) => {
+    const stripe = new Stripe(stripeSecretKey.value())
+    const sig = req.headers['stripe-signature'] as string
+    let event: Stripe.Event
+
+    try {
+      event = stripe.webhooks.constructEvent(req.rawBody, sig, stripeWebhookSecret.value())
+    } catch (err: any) {
+      console.error('Webhook signature failed:', err.message)
+      res.status(400).send(`Webhook Error: ${err.message}`)
+      return
+    }
+
+    const db = getFirestore()
+
+    const getCompanyByCustomerId = async (customerId: string) => {
+      const snap = await db.collection('companies').where('stripeCustomerId', '==', customerId).limit(1).get()
+      return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() }
+    }
+
+    switch (event.type) {
+      case 'checkout.session.completed': {
+        const session = event.data.object as Stripe.Checkout.Session
+        if (session.mode !== 'subscription') break
+        const companyId = session.metadata?.companyId
+        if (!companyId) break
+        const sub = await stripe.subscriptions.retrieve(session.subscription as string)
+        await db.doc(`companies/${companyId}`).update({
+          'subscription.status': sub.status,
+          'subscription.subscriptionId': sub.id,
+          'subscription.priceId': sub.items.data[0].price.id,
+          'subscription.currentPeriodEnd': AdminTimestamp.fromMillis((sub as any).current_period_end * 1000),
+          'subscription.cancelAtPeriodEnd': sub.cancel_at_period_end,
+        })
+        break
+      }
+      case 'customer.subscription.updated':
+      case 'customer.subscription.deleted': {
+        const sub = event.data.object as Stripe.Subscription
+        const company = await getCompanyByCustomerId(sub.customer as string)
+        if (!company) break
+        await db.doc(`companies/${company.id}`).update({
+          'subscription.status': sub.status,
+          'subscription.currentPeriodEnd': AdminTimestamp.fromMillis((sub as any).current_period_end * 1000),
+          'subscription.cancelAtPeriodEnd': sub.cancel_at_period_end,
+        })
+        break
+      }
+      case 'invoice.payment_failed': {
+        const inv = event.data.object as Stripe.Invoice
+        const company = await getCompanyByCustomerId(inv.customer as string)
+        if (!company) break
+        await db.doc(`companies/${company.id}`).update({ 'subscription.status': 'past_due' })
+        break
+      }
+    }
+
+    res.json({ received: true })
+  }
+)
+
+// ─── Stripe Connect: Create onboarding link ───────────────────────────────────
+
+export const createConnectOnboarding = onCall(
+  { secrets: [stripeSecretKey], region: 'europe-west1' },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Login required')
+    const { companyId, returnUrl } = request.data as { companyId: string; returnUrl: string }
+
+    const stripe = new Stripe(stripeSecretKey.value())
+    const db = getFirestore()
+    const compSnap = await db.doc(`companies/${companyId}`).get()
+    const company = compSnap.data()!
+
+    let accountId: string = company.stripeConnectAccountId ?? ''
+    if (!accountId) {
+      const account = await stripe.accounts.create({
+        type: 'express',
+        country: 'BE',
+        email: company.email ?? '',
+        capabilities: { card_payments: { requested: true }, transfers: { requested: true } },
+        business_profile: { name: company.name ?? '' },
+        metadata: { companyId },
+      })
+      accountId = account.id
+      await db.doc(`companies/${companyId}`).update({ stripeConnectAccountId: accountId, stripeConnectOnboarded: false })
+    }
+
+    const link = await stripe.accountLinks.create({
+      account: accountId,
+      refresh_url: `${returnUrl}?connect=refresh`,
+      return_url: `${returnUrl}?connect=success`,
+      type: 'account_onboarding',
+    })
+    return { url: link.url }
+  }
+)
+
+// ─── Stripe Connect: Create invoice payment link ──────────────────────────────
+
+export const createInvoicePaymentLink = onCall(
+  { secrets: [stripeSecretKey], region: 'europe-west1' },
+  async (request) => {
+    if (!request.auth) throw new HttpsError('unauthenticated', 'Login required')
+    const { companyId, invoiceId } = request.data as { companyId: string; invoiceId: string }
+
+    const stripe = new Stripe(stripeSecretKey.value())
+    const db = getFirestore()
+    const [compSnap, invSnap, itemsSnap] = await Promise.all([
+      db.doc(`companies/${companyId}`).get(),
+      db.doc(`companies/${companyId}/invoices/${invoiceId}`).get(),
+      db.collection(`companies/${companyId}/invoices/${invoiceId}/items`).get(),
+    ])
+
+    const company = compSnap.data()!
+    const inv = invSnap.data()!
+    const items = itemsSnap.docs.map(d => d.data())
+    const connectAccountId = company.stripeConnectAccountId
+    if (!connectAccountId) throw new HttpsError('failed-precondition', 'Stripe Connect not set up')
+
+    // Build line items for Stripe
+    const lineItems: Stripe.PaymentLinkCreateParams.LineItem[] = []
+    for (const item of items) {
+      const price = await stripe.prices.create({
+        currency: 'eur',
+        unit_amount: Math.round((item.unitPrice ?? 0) * 100),
+        product_data: { name: item.description ?? 'Service' },
+        tax_behavior: 'exclusive',
+      }, { stripeAccount: connectAccountId })
+
+      lineItems.push({ price: price.id, quantity: 1 })
+    }
+
+    const paymentLink = await stripe.paymentLinks.create({
+      line_items: lineItems,
+      metadata: { companyId, invoiceId },
+      after_completion: { type: 'hosted_confirmation', hosted_confirmation: { custom_message: `Thank you! Invoice ${inv.invoiceNumber} has been paid.` } },
+    }, { stripeAccount: connectAccountId })
+
+    await db.doc(`companies/${companyId}/invoices/${invoiceId}`).update({
+      stripePaymentUrl: paymentLink.url,
+      stripePaymentLinkId: paymentLink.id,
+    })
+
+    return { url: paymentLink.url }
+  }
+)
+
+// ─── Stripe Connect: Webhook (payment completed) ──────────────────────────────
+
+export const stripeConnectWebhook = onRequest(
+  { secrets: [stripeSecretKey, stripeConnectWebhookSecret], region: 'europe-west1' },
+  async (req, res) => {
+    const stripe = new Stripe(stripeSecretKey.value())
+    const sig = req.headers['stripe-signature'] as string
+    let event: Stripe.Event
+
+    try {
+      event = stripe.webhooks.constructEvent(req.rawBody, sig, stripeConnectWebhookSecret.value())
+    } catch (err: any) {
+      res.status(400).send(`Webhook Error: ${err.message}`)
+      return
+    }
+
+    const db = getFirestore()
+
+    if (event.type === 'checkout.session.completed' || event.type === 'payment_intent.succeeded') {
+      const obj = event.data.object as any
+      const { companyId, invoiceId } = obj.metadata ?? {}
+      if (companyId && invoiceId) {
+        await db.doc(`companies/${companyId}/invoices/${invoiceId}`).update({ status: 'paid', paidAt: AdminTimestamp.now() })
+        console.log(`Invoice ${invoiceId} marked as paid via Stripe Connect`)
+      }
+    }
+
+    if (event.type === 'account.updated') {
+      const account = event.data.object as Stripe.Account
+      if (account.charges_enabled) {
+        const snap = await db.collection('companies').where('stripeConnectAccountId', '==', account.id).limit(1).get()
+        if (!snap.empty) {
+          await snap.docs[0].ref.update({ stripeConnectOnboarded: true })
+        }
+      }
+    }
+
+    res.json({ received: true })
   }
 )

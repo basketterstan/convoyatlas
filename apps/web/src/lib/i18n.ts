@@ -329,6 +329,23 @@ export const translations = {
     peppolSuccess: 'Invoice sent via Peppol network.',
     peppolError: 'Peppol sending failed.',
 
+    // Stripe subscription
+    subscriptionTitle: 'Subscription',
+    subscriptionSubtitle: 'Manage your ConvoyAtlas plan',
+    planActive: 'Active — €79/month excl. VAT',
+    planInactive: 'No active subscription',
+    subscribeTo: 'Subscribe — €79/month',
+    manageSubscription: 'Manage subscription',
+    stripeConnectTitle: 'Receive card payments',
+    stripeConnectSubtitle: 'Let clients pay your invoices by card via Stripe',
+    stripeConnectBtn: 'Connect Stripe account',
+    stripeConnectActive: 'Card payments active',
+    stripeConnecting: 'Connecting...',
+    createPaymentLink: 'Create payment link',
+    paymentLinkCreating: 'Creating...',
+    copyLink: 'Copy link',
+    linkCopied: 'Copied!',
+
     // Generic form
     select: 'Select...',
     tripLabel: 'Trip',
@@ -663,6 +680,23 @@ export const translations = {
     peppolSuccess: 'Factuur verstuurd via Peppol-netwerk.',
     peppolError: 'Peppol-verzending mislukt.',
 
+    // Stripe subscription
+    subscriptionTitle: 'Abonnement',
+    subscriptionSubtitle: 'Beheer uw ConvoyAtlas-abonnement',
+    planActive: 'Actief — €79/maand excl. BTW',
+    planInactive: 'Geen actief abonnement',
+    subscribeTo: 'Abonneren — €79/maand',
+    manageSubscription: 'Abonnement beheren',
+    stripeConnectTitle: 'Kaartbetalingen ontvangen',
+    stripeConnectSubtitle: 'Laat klanten uw facturen per kaart betalen via Stripe',
+    stripeConnectBtn: 'Stripe-account koppelen',
+    stripeConnectActive: 'Kaartbetalingen actief',
+    stripeConnecting: 'Bezig...',
+    createPaymentLink: 'Betaallink aanmaken',
+    paymentLinkCreating: 'Aanmaken...',
+    copyLink: 'Kopiëren',
+    linkCopied: 'Gekopieerd!',
+
     // Generic form
     select: 'Selecteer...',
     tripLabel: 'Rit',
@@ -993,6 +1027,23 @@ export const translations = {
     peppolNoClient: 'Le client n\'a pas d\'identifiant Peppol.',
     peppolSuccess: 'Facture envoyée via le réseau Peppol.',
     peppolError: 'L\'envoi Peppol a échoué.',
+
+    // Stripe subscription
+    subscriptionTitle: 'Abonnement',
+    subscriptionSubtitle: 'Gérez votre abonnement ConvoyAtlas',
+    planActive: 'Actif — 79 €/mois HT',
+    planInactive: 'Pas d\'abonnement actif',
+    subscribeTo: 'S\'abonner — 79 €/mois',
+    manageSubscription: 'Gérer l\'abonnement',
+    stripeConnectTitle: 'Accepter les paiements par carte',
+    stripeConnectSubtitle: 'Permettez à vos clients de payer leurs factures par carte via Stripe',
+    stripeConnectBtn: 'Connecter un compte Stripe',
+    stripeConnectActive: 'Paiements par carte actifs',
+    stripeConnecting: 'Connexion...',
+    createPaymentLink: 'Créer un lien de paiement',
+    paymentLinkCreating: 'Création...',
+    copyLink: 'Copier le lien',
+    linkCopied: 'Copié !',
 
     // Generic form
     select: 'Sélectionner...',

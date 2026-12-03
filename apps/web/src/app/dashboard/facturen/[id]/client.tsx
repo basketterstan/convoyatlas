@@ -9,7 +9,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import { app } from '@/lib/firebase'
 import { formatDate, formatCurrency } from '@/lib/format'
 import { Timestamp } from 'firebase/firestore'
-import { Download, Send, CheckCircle, Printer, FileText, FileMinus, Trash2, Pencil, Plus, X, Network } from 'lucide-react'
+import { Download, Send, CheckCircle, Printer, FileText, FileMinus, Trash2, Pencil, Plus, X, Network, Link2, Copy, Check } from 'lucide-react'
 import dynamic from 'next/dynamic'
 
 const InvoicePdf = dynamic(() => import('@/components/InvoicePdf').then(m => m.InvoicePdf), { ssr: false })
@@ -61,6 +61,11 @@ export function FactuurDetailClient() {
   const [peppolStatus, setPeppolStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [peppolMsg, setPeppolMsg] = useState('')
 
+  // Payment link
+  const [paymentLinkStatus, setPaymentLinkStatus] = useState<'idle' | 'creating' | 'done'>('idle')
+  const [paymentLinkUrl, setPaymentLinkUrl] = useState('')
+  const [copied, setCopied] = useState(false)
+
   async function load() {
     if (!profile?.companyId) return
     const [inv, its, comp] = await Promise.all([
@@ -81,6 +86,10 @@ export function FactuurDetailClient() {
     setCompany(comp)
     if (resolvedInv?.clientId) setClient(await getClient(profile.companyId, resolvedInv.clientId))
     if (resolvedInv?.peppolSent) setPeppolStatus('sent')
+    if (resolvedInv?.stripePaymentLink) {
+      setPaymentLinkUrl(resolvedInv.stripePaymentLink)
+      setPaymentLinkStatus('done')
+    }
   }
 
   useEffect(() => { load() }, [profile?.companyId, id])
@@ -213,6 +222,26 @@ export function FactuurDetailClient() {
     }
   }
 
+  async function createPaymentLink() {
+    if (!profile?.companyId) return
+    setPaymentLinkStatus('creating')
+    try {
+      const fns = getFunctions(app, 'europe-west1')
+      const fn = httpsCallable(fns, 'createInvoicePaymentLink')
+      const res: any = await fn({ companyId: profile.companyId, invoiceId: id })
+      setPaymentLinkUrl(res.data.url)
+      setPaymentLinkStatus('done')
+    } catch {
+      setPaymentLinkStatus('idle')
+    }
+  }
+
+  async function copyPaymentLink() {
+    await navigator.clipboard.writeText(paymentLinkUrl)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
   if (!factuur) return <div className="p-8 text-slate-400">{t('loading')}</div>
   const badgeCls = statusCls[factuur.status] ?? 'bg-slate-100 text-slate-600'
   const statusLabel = (s: string) => ({ draft: t('draft'), sent: t('sent'), paid: t('paid'), overdue: t('overdue') }[s] ?? s)
@@ -261,6 +290,16 @@ export function FactuurDetailClient() {
           {client?.peppolId && !factuur.peppolSent && (factuur.status === 'draft' || factuur.status === 'sent') && (
             <button onClick={sendViaPeppol} disabled={peppolStatus === 'sending'} className="inline-flex items-center gap-2 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm disabled:opacity-60">
               <Network className="w-4 h-4" />{peppolStatus === 'sending' ? t('peppolSending') : t('sendPeppol')}
+            </button>
+          )}
+          {company?.stripeConnectOnboarded && factuur.type !== 'credit_note' && (factuur.status === 'sent' || factuur.status === 'overdue') && paymentLinkStatus !== 'done' && (
+            <button onClick={createPaymentLink} disabled={paymentLinkStatus === 'creating'} className="inline-flex items-center gap-2 px-3 py-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg text-sm disabled:opacity-60">
+              <Link2 className="w-4 h-4" />{paymentLinkStatus === 'creating' ? t('paymentLinkCreating') : t('createPaymentLink')}
+            </button>
+          )}
+          {paymentLinkStatus === 'done' && paymentLinkUrl && (
+            <button onClick={copyPaymentLink} className="inline-flex items-center gap-2 px-3 py-2 bg-violet-100 text-violet-700 border border-violet-200 rounded-lg text-sm hover:bg-violet-200">
+              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}{copied ? t('linkCopied') : t('copyLink')}
             </button>
           )}
         </div>
