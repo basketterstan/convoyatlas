@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import { ChevronLeft, ChevronRight, Plus, Calendar, Truck, X } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { getTripsByDateRange, getRegisteredDrivers } from '@/lib/firestore'
+import { getTripsByDateRange, getRegisteredDrivers, updateTrip } from '@/lib/firestore'
+import { Timestamp } from 'firebase/firestore'
 import { RitForm } from '@/components/forms/RitForm'
 
 const statusBorder: Record<string, string> = {
@@ -59,6 +60,9 @@ export default function PlanbordPage() {
   const [loading, setLoading] = useState(true)
   const [view, setView] = useState<'grid' | 'week'>('grid')
   const [panel, setPanel] = useState<{ driverId: string; driverName: string; date: string } | null>(null)
+  const [dragTrip, setDragTrip] = useState<any>(null)
+  const [dropTarget, setDropTarget] = useState<{ driverId: string; day: string } | null>(null)
+  const dragRef = useRef<any>(null)
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const locale = lang === 'nl' ? 'nl-NL' : lang === 'fr' ? 'fr-FR' : 'en-GB'
@@ -79,6 +83,32 @@ export default function PlanbordPage() {
   }, [profile?.companyId, weekStart])
 
   useEffect(() => { load() }, [load])
+
+  async function handleDrop(driverId: string, day: Date) {
+    const trip = dragRef.current
+    if (!trip || !profile?.companyId) return
+    setDropTarget(null)
+    setDragTrip(null)
+    dragRef.current = null
+
+    const originalDate: Date = trip.startTime?.toDate ? trip.startTime.toDate() : trip.startTime ? new Date(trip.startTime) : new Date()
+    const newDate = new Date(day)
+    newDate.setHours(originalDate.getHours(), originalDate.getMinutes(), originalDate.getSeconds(), 0)
+
+    const isSameDriver = trip.driverId === driverId
+    const isSameDate = isSameDay(originalDate, newDate)
+    if (isSameDriver && isSameDate) return
+
+    const driver = drivers.find(d => d.id === driverId)
+    const updates: any = { startTime: Timestamp.fromDate(newDate) }
+    if (!isSameDriver) {
+      updates.driverId = driverId
+      updates.driverName = driver?.fullName ?? ''
+    }
+
+    setTrips(prev => prev.map(r => r.id === trip.id ? { ...r, ...updates, startTime: { toDate: () => newDate } } : r))
+    await updateTrip(profile.companyId, trip.id, updates)
+  }
 
   const weekLabel = `${weekStart.toLocaleDateString(locale, { day: 'numeric', month: 'short' })} – ${addDays(weekStart, 6).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}`
 
@@ -101,25 +131,34 @@ export default function PlanbordPage() {
     const border = statusBorder[r.status] ?? statusBorder.planned
     const bg = statusBg[r.status] ?? statusBg.planned
     const dot = statusDot[r.status] ?? statusDot.planned
+    const isDragging = dragTrip?.id === r.id
     return (
-      <Link
-        href={`/dashboard/ritten/${r.id}`}
-        className={`block border-l-4 rounded-r-lg px-2 py-1.5 hover:shadow-sm transition-shadow text-left ${border} ${bg}`}
+      <div
+        draggable
+        onDragStart={e => {
+          dragRef.current = r
+          setDragTrip(r)
+          e.dataTransfer.effectAllowed = 'move'
+        }}
+        onDragEnd={() => { setDragTrip(null); setDropTarget(null); dragRef.current = null }}
+        className={`border-l-4 rounded-r-lg px-2 py-1.5 transition-all cursor-grab active:cursor-grabbing ${border} ${bg} ${isDragging ? 'opacity-40 scale-95' : 'hover:shadow-sm'}`}
       >
-        <div className="flex items-start justify-between gap-1">
-          <span className="text-xs font-semibold text-slate-800 leading-tight truncate">{r.clientName ?? '—'}</span>
-          <span className={`flex-shrink-0 w-2 h-2 rounded-full mt-0.5 ${dot}`} />
-        </div>
-        {startTime && (
-          <div className="text-[11px] text-slate-500 mt-0.5">
-            {startTime.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
-            {r.distanceKm ? ` · ${r.distanceKm} km` : ''}
+        <Link href={`/dashboard/ritten/${r.id}`} onClick={e => { if (dragTrip) e.preventDefault() }} className="block">
+          <div className="flex items-start justify-between gap-1">
+            <span className="text-xs font-semibold text-slate-800 leading-tight truncate">{r.clientName ?? '—'}</span>
+            <span className={`flex-shrink-0 w-2 h-2 rounded-full mt-0.5 ${dot}`} />
           </div>
-        )}
-        {r.stops?.length > 0 && (
-          <div className="text-[11px] text-slate-400 mt-0.5">{r.stops.length} {lbl('stops', 'arrêts', 'stops')}</div>
-        )}
-      </Link>
+          {startTime && (
+            <div className="text-[11px] text-slate-500 mt-0.5">
+              {startTime.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
+              {r.distanceKm ? ` · ${r.distanceKm} km` : ''}
+            </div>
+          )}
+          {r.stops?.length > 0 && (
+            <div className="text-[11px] text-slate-400 mt-0.5">{r.stops.length} {lbl('stops', 'arrêts', 'stops')}</div>
+          )}
+        </Link>
+      </div>
     )
   }
 
@@ -237,10 +276,24 @@ export default function PlanbordPage() {
                       {days.map(day => {
                         const dayTrips = tripsFor(driver.id, day)
                         const today = isSameDay(day, new Date())
+                        const dropKey = `${driver.id}:${day.toISOString().slice(0, 10)}`
+                        const isDropTarget = dropTarget?.driverId === driver.id && dropTarget?.day === day.toISOString().slice(0, 10)
                         return (
-                          <td key={day.toISOString()} className={`border-r border-slate-200 px-2 py-2 align-top min-w-[120px] ${today ? 'bg-blue-50/30' : ''}`}>
+                          <td
+                            key={day.toISOString()}
+                            className={`border-r border-slate-200 px-2 py-2 align-top min-w-[120px] transition-colors ${isDropTarget ? 'bg-blue-100 border-blue-300' : today ? 'bg-blue-50/30' : ''}`}
+                            onDragOver={e => { if (dragTrip) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDropTarget({ driverId: driver.id, day: day.toISOString().slice(0, 10) }) } }}
+                            onDragLeave={e => { if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) setDropTarget(null) }}
+                            onDrop={e => { e.preventDefault(); handleDrop(driver.id, day) }}
+                            data-drop={dropKey}
+                          >
                             <div className="space-y-1.5">
                               {dayTrips.map(r => <TripCard key={r.id} r={r} />)}
+                              {isDropTarget && dragTrip && (
+                                <div className="border-2 border-dashed border-blue-400 rounded-r-lg px-2 py-2 text-[11px] text-blue-500 text-center bg-blue-50">
+                                  {lbl('Loslaten', 'Déposer', 'Drop here')}
+                                </div>
+                              )}
                               <button
                                 onClick={() => setPanel({ driverId: driver.id, driverName: driver.fullName, date: day.toISOString().slice(0, 10) })}
                                 className="flex items-center justify-center w-full py-1 text-[11px] text-slate-300 hover:text-blue-500 hover:bg-blue-50 rounded transition-colors border border-dashed border-slate-200 hover:border-blue-300"
