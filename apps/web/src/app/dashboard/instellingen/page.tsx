@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { auth, app } from '@/lib/firebase'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { getCompany } from '@/lib/firestore'
+import { getCompany, getVehicles } from '@/lib/firestore'
 import { BedrijfForm } from '@/components/forms/BedrijfForm'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { LogOut, User, Truck, Globe, CreditCard, ExternalLink, CheckCircle2 } from 'lucide-react'
@@ -102,12 +102,14 @@ export default function InstellingenPage() {
   const { profile } = useAuth()
   const { t } = useLang()
   const [company, setCompany] = useState<any>(null)
+  const [vehicleCount, setVehicleCount] = useState(0)
   const [subLoading, setSubLoading] = useState(false)
   const [connectLoading, setConnectLoading] = useState(false)
 
   useEffect(() => {
     if (!profile?.companyId) return
     getCompany(profile.companyId).then(setCompany)
+    getVehicles(profile.companyId).then(v => setVehicleCount(v.length))
   }, [profile?.companyId])
 
   if (profile?.role === 'driver') {
@@ -172,11 +174,26 @@ export default function InstellingenPage() {
         <h2 className="text-lg font-semibold text-slate-900 mb-1">{t('subscriptionTitle')}</h2>
         <p className="text-slate-500 text-sm mb-4">{t('subscriptionSubtitle')}</p>
         <div className="bg-white rounded-xl border border-slate-200 p-6">
-          <div className="flex items-center gap-3 mb-4">
+          <div className="flex items-center gap-3 mb-3">
             <CreditCard className="w-5 h-5 text-slate-400" />
             <span className={`text-sm font-medium ${isSubscribed ? 'text-green-700' : 'text-slate-500'}`}>
               {isSubscribed ? t('planActive') : t('planInactive')}
             </span>
+          </div>
+          {/* Pricing breakdown */}
+          <div className="mb-4 text-sm text-slate-600 space-y-1 bg-slate-50 rounded-lg px-4 py-3">
+            <div className="flex justify-between">
+              <span>Platform</span>
+              <span className="font-medium">€79/maand</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Per voertuig ({vehicleCount})</span>
+              <span className="font-medium">€{vehicleCount * 25}/maand</span>
+            </div>
+            <div className="flex justify-between font-semibold text-slate-900 border-t border-slate-200 pt-1 mt-1">
+              <span>Totaal</span>
+              <span>€{79 + vehicleCount * 25}/maand excl. BTW</span>
+            </div>
           </div>
           {isSubscribed ? (
             <button
@@ -194,7 +211,7 @@ export default function InstellingenPage() {
               className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm disabled:opacity-60"
             >
               <CreditCard className="w-4 h-4" />
-              {subLoading ? '...' : t('subscribeTo')}
+              {subLoading ? '...' : `Abonneren — €${79 + vehicleCount * 25}/maand`}
             </button>
           )}
         </div>

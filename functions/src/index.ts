@@ -16,6 +16,7 @@ const stripeSecretKey = defineSecret('STRIPE_SECRET_KEY')
 const stripeWebhookSecret = defineSecret('STRIPE_WEBHOOK_SECRET')
 const stripeConnectWebhookSecret = defineSecret('STRIPE_CONNECT_WEBHOOK_SECRET')
 const stripePriceId = defineSecret('STRIPE_PRICE_ID')
+const stripeTruckPriceId = defineSecret('STRIPE_TRUCK_PRICE_ID')
 
 // ─── Contact form — send notification emails ──────────────────────────────────
 
@@ -343,7 +344,7 @@ export const sendPeppolInvoice = onCall(
 // ─── Stripe: Create Checkout Session (subscription) ──────────────────────────
 
 export const createCheckoutSession = onCall(
-  { secrets: [stripeSecretKey, stripePriceId], region: 'europe-west1' },
+  { secrets: [stripeSecretKey, stripePriceId, stripeTruckPriceId], region: 'europe-west1' },
   async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'Login required')
     const { companyId, returnUrl } = request.data as { companyId: string; returnUrl: string }
@@ -365,10 +366,21 @@ export const createCheckoutSession = onCall(
       await db.doc(`companies/${companyId}`).update({ stripeCustomerId: customerId })
     }
 
+    // Count fleet vehicles for per-truck add-on pricing
+    const vehiclesSnap = await db.collection(`companies/${companyId}/vehicles`).get()
+    const truckCount = vehiclesSnap.size
+
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+      { price: stripePriceId.value(), quantity: 1 },
+    ]
+    if (truckCount > 0 && stripeTruckPriceId.value() !== 'PLACEHOLDER') {
+      lineItems.push({ price: stripeTruckPriceId.value(), quantity: truckCount })
+    }
+
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       mode: 'subscription',
-      line_items: [{ price: stripePriceId.value(), quantity: 1 }],
+      line_items: lineItems,
       success_url: `${returnUrl}?stripe=success`,
       cancel_url: `${returnUrl}?stripe=cancel`,
       allow_promotion_codes: true,
