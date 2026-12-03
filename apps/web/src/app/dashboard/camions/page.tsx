@@ -10,8 +10,17 @@ import { CamionForm } from '@/components/forms/CamionForm'
 
 function daysUntil(dateStr: string | null | undefined): number | null {
   if (!dateStr) return null
-  const diff = new Date(dateStr).getTime() - new Date().setHours(0, 0, 0, 0)
-  return Math.ceil(diff / 86400000)
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const target = new Date(y, m - 1, d)
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+  return Math.round((target.getTime() - today.getTime()) / 86400000)
+}
+
+function daysLabel(days: number, lang: string): string {
+  if (days === 0) return lang === 'nl' ? 'Vandaag' : lang === 'fr' ? "Aujourd'hui" : 'Today'
+  if (days === 1) return lang === 'nl' ? 'Over 1 dag' : lang === 'fr' ? 'Dans 1 jour' : 'In 1 day'
+  if (days < 0) return lang === 'nl' ? `${Math.abs(days)} dagen geleden` : lang === 'fr' ? `Il y a ${Math.abs(days)} jours` : `${Math.abs(days)} days ago`
+  return lang === 'nl' ? `Over ${days} dagen` : lang === 'fr' ? `Dans ${days} jours` : `In ${days} days`
 }
 
 function MaintenanceBadge({ days, label }: { days: number; label: string }) {
@@ -34,7 +43,7 @@ const statusColor: Record<string, string> = {
 
 export default function CamionsPage() {
   const { profile } = useAuth()
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const [vehicles, setVehicles] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [panel, setPanel] = useState<{ vehicleId: string } | null>(null)
@@ -89,7 +98,7 @@ export default function CamionsPage() {
                 <li key={i} className="text-sm text-amber-700 flex items-center gap-2">
                   {a.days! < 0
                     ? <><AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" /><span>{a.label} — <span className="font-medium text-red-600">{t('overdueAlert')}</span></span></>
-                    : <><AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" /><span>{a.label} — <span className="font-medium">{t('dueIn')} {a.days} {t('days')}</span></span></>
+                    : <><AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" /><span>{a.label} — <span className="font-medium">{daysLabel(a.days!, lang)}</span></span></>
                   }
                 </li>
               ))}
@@ -143,9 +152,9 @@ export default function CamionsPage() {
                   )}
                   {hasAlert && (
                     <div className="mt-3 flex flex-wrap gap-1.5">
-                      {inspDays !== null && inspDays <= 30 && <MaintenanceBadge days={inspDays} label={inspDays < 0 ? `${t('nextInspection')} ${t('overdueAlert')}` : `${t('nextInspection')}: ${t('dueIn')} ${inspDays} ${t('days')}`} />}
-                      {maintDays !== null && maintDays <= 30 && <MaintenanceBadge days={maintDays} label={maintDays < 0 ? `${t('nextMaintenance')} ${t('overdueAlert')}` : `${t('nextMaintenance')}: ${t('dueIn')} ${maintDays} ${t('days')}`} />}
-                      {insDays !== null && insDays <= 30 && <MaintenanceBadge days={insDays} label={insDays < 0 ? `${t('insuranceExpiry')} ${t('overdueAlert')}` : `${t('insuranceExpiry')}: ${t('dueIn')} ${insDays} ${t('days')}`} />}
+                      {inspDays !== null && inspDays <= 30 && <MaintenanceBadge days={inspDays} label={inspDays < 0 ? `${t('nextInspection')} ${t('overdueAlert')}` : `${t('nextInspection')}: ${daysLabel(inspDays, lang)}`} />}
+                      {maintDays !== null && maintDays <= 30 && <MaintenanceBadge days={maintDays} label={maintDays < 0 ? `${t('nextMaintenance')} ${t('overdueAlert')}` : `${t('nextMaintenance')}: ${daysLabel(maintDays, lang)}`} />}
+                      {insDays !== null && insDays <= 30 && <MaintenanceBadge days={insDays} label={insDays < 0 ? `${t('insuranceExpiry')} ${t('overdueAlert')}` : `${t('insuranceExpiry')}: ${daysLabel(insDays, lang)}`} />}
                     </div>
                   )}
                 </button>

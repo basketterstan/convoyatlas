@@ -84,7 +84,7 @@ function AdminTripsPage() {
                 const statusLabel = r.status === 'pending' ? t('notStarted') : r.status === 'in_progress' ? t('inProgress') : r.status === 'completed' ? t('completed') : r.status === 'invoiced' ? t('invoiced') : r.status
                 const date = r.startTime?.toDate ? r.startTime.toDate() : r.startTime ? new Date(r.startTime) : null
                 return (
-                  <tr key={r.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => router.push(`/dashboard/ritten/${r.id}`)}>
+                  <tr key={r.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => window.open(`/dashboard/ritten/${r.id}/`, '_blank')}>
                     <td className="px-6 py-3.5 text-slate-700">{date ? formatDate(date) : '—'}</td>
                     <td className="px-6 py-3.5 font-medium text-slate-900">{r.clientName ?? '—'}</td>
                     <td className="px-6 py-3.5 text-slate-500">{r.driverName ?? '—'}</td>
