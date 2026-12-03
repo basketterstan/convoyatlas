@@ -388,15 +388,31 @@ export async function getTripsByDriver(companyId: string, driverId: string, date
   start.setHours(0, 0, 0, 0)
   const end = new Date(dateStr)
   end.setHours(23, 59, 59, 999)
-  const snap = await getDocs(
-    query(
+
+  // Fetch today's trips + any unfinished trips (pending/in_progress) from other dates
+  const [todaySnap, activeSnap] = await Promise.all([
+    getDocs(query(
       col(companyId, 'trips'),
       where('driverId', '==', driverId),
       where('startTime', '>=', Timestamp.fromDate(start)),
       where('startTime', '<=', Timestamp.fromDate(end)),
       orderBy('startTime', 'asc'),
-    )
-  )
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    )),
+    getDocs(query(
+      col(companyId, 'trips'),
+      where('driverId', '==', driverId),
+      where('status', 'in', ['pending', 'in_progress']),
+      orderBy('startTime', 'asc'),
+    )),
+  ])
+
+  const seen = new Set<string>()
+  const all: any[] = []
+  for (const snap of [todaySnap, activeSnap]) {
+    for (const d of snap.docs) {
+      if (!seen.has(d.id)) { seen.add(d.id); all.push({ id: d.id, ...d.data() }) }
+    }
+  }
+  return all.sort((a, b) => (a.startTime?.seconds ?? 0) - (b.startTime?.seconds ?? 0))
 }
 
