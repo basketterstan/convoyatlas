@@ -18,6 +18,7 @@ export function KlantForm({ initial }: Props) {
     country: initial?.country ?? (lang === 'nl' ? 'België' : 'Belgium'),
     vatNumber: initial?.vatNumber ?? '',
     email: initial?.email ?? '', phone: initial?.phone ?? '',
+    peppolId: initial?.peppolId ?? '',
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -28,7 +29,7 @@ export function KlantForm({ initial }: Props) {
     setLoading(true)
     setError('')
     try {
-      const payload = { ...form, vatNumber: form.vatNumber || null, email: form.email || null, phone: form.phone || null }
+      const payload = { ...form, vatNumber: form.vatNumber || null, email: form.email || null, phone: form.phone || null, peppolId: form.peppolId || null }
       if (initial?.id) await updateClient(profile.companyId, initial.id, payload)
       else await createClient(profile.companyId, payload)
       router.push('/dashboard/klanten')
@@ -52,6 +53,11 @@ export function KlantForm({ initial }: Props) {
       {f(t('vatNumber'), 'vatNumber')}
       {f(t('email'), 'email', 'email')}
       {f(t('phone'), 'phone', 'tel')}
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('peppolId')}</label>
+        <input type="text" value={form.peppolId} onChange={e => setForm(p => ({ ...p, peppolId: e.target.value }))} placeholder="0088:1234567890" className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <p className="text-xs text-slate-400 mt-1">{t('peppolIdHint')}</p>
+      </div>
       {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">{error}</div>}
       <div className="flex gap-3 pt-2">
         <button type="button" onClick={() => router.back()} className="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50">{t('cancel')}</button>

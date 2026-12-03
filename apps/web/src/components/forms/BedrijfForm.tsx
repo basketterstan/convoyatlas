@@ -15,7 +15,8 @@ export function BedrijfForm({ initial }: { initial?: any }) {
     name: initial?.name ?? '', address: initial?.address ?? '',
     city: initial?.city ?? '', postalCode: initial?.postalCode ?? '',
     country: initial?.country ?? 'België', vatNumber: initial?.vatNumber ?? '',
-    iban: initial?.iban ?? '', phone: initial?.phone ?? '', email: initial?.email ?? '',
+    iban: initial?.iban ?? '', bic: initial?.bic ?? '', phone: initial?.phone ?? '', email: initial?.email ?? '',
+    peppolId: initial?.peppolId ?? '',
     defaultVatRate: initial?.defaultVatRate ?? 21, invoicePrefix: initial?.invoicePrefix ?? 'F',
   })
   const [logoUrl, setLogoUrl] = useState<string | null>(initial?.logoUrl ?? null)
@@ -58,7 +59,7 @@ export function BedrijfForm({ initial }: { initial?: any }) {
     e.preventDefault()
     if (!profile?.companyId) return
     setLoading(true)
-    await updateCompany(profile.companyId, { ...form, vatNumber: form.vatNumber || null, iban: form.iban || null, phone: form.phone || null, email: form.email || null })
+    await updateCompany(profile.companyId, { ...form, vatNumber: form.vatNumber || null, iban: form.iban || null, bic: form.bic || null, phone: form.phone || null, email: form.email || null, peppolId: form.peppolId || null })
     setSaved(true)
     setLoading(false)
   }
@@ -111,6 +112,7 @@ export function BedrijfForm({ initial }: { initial?: any }) {
       {f(t('country'), 'country')}
       {f(t('vatNumber'), 'vatNumber')}
       {f('IBAN', 'iban')}
+      {f('BIC', 'bic')}
       {f(t('phone'), 'phone', 'tel')}
       {f(t('email'), 'email', 'email')}
       <hr className="border-slate-200" />
@@ -125,6 +127,11 @@ export function BedrijfForm({ initial }: { initial?: any }) {
           <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('defaultVat')}</label>
           <input type="number" min="0" max="100" value={form.defaultVatRate} onChange={e => { setForm(p => ({ ...p, defaultVatRate: Number(e.target.value) })); setSaved(false) }} className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
+      </div>
+      <div>
+        <label className="block text-sm font-medium text-slate-700 mb-1.5">{t('peppolId')}</label>
+        <input type="text" value={form.peppolId} onChange={e => { setForm(p => ({ ...p, peppolId: e.target.value })); setSaved(false) }} placeholder="0088:1234567890" className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <p className="text-xs text-slate-400 mt-1">{t('peppolIdHint')}</p>
       </div>
       {saved && <div className="bg-green-50 border border-green-200 text-green-700 text-sm rounded-lg px-4 py-3">{t('settingsSaved')}</div>}
       <button type="submit" disabled={loading} className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 rounded-lg text-sm">{loading ? t('saving') : t('saveSettings')}</button>

@@ -217,6 +217,14 @@ export async function addInvoiceItem(companyId: string, invoiceId: string, data:
   await addDoc(collection(db, 'companies', companyId, 'invoices', invoiceId, 'items'), data)
 }
 
+export async function updateInvoiceItem(companyId: string, invoiceId: string, itemId: string, data: DocumentData) {
+  await updateDoc(doc(db, 'companies', companyId, 'invoices', invoiceId, 'items', itemId), data)
+}
+
+export async function deleteInvoiceItem(companyId: string, invoiceId: string, itemId: string) {
+  await deleteDoc(doc(db, 'companies', companyId, 'invoices', invoiceId, 'items', itemId))
+}
+
 export async function deleteInvoice(companyId: string, invoiceId: string) {
   await deleteDoc(doc(db, 'companies', companyId, 'invoices', invoiceId))
 }

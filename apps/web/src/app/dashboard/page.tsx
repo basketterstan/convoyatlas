@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
 import { getTrips, getDriverTrips, getInvoices, deleteTrip } from '@/lib/firestore'
 import { formatCurrency, formatDate } from '@/lib/format'
-import { Receipt, Route, TrendingUp, Clock, Trash2 } from 'lucide-react'
+import { Receipt, Route, TrendingUp, Clock, Trash2, CheckCircle } from 'lucide-react'
 import Link from 'next/link'
 
 function StatusBadge({ status }: { status: string }) {

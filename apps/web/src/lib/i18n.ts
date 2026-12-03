@@ -313,6 +313,22 @@ export const translations = {
     creditNoteFor: 'Credit note for',
     creditNoteCreated: 'Credit note created.',
 
+    // Invoice editing
+    editInvoice: 'Edit invoice',
+    addItem: 'Add line',
+    unitPrice: 'Unit price',
+    saveInvoice: 'Save changes',
+
+    // Peppol
+    peppolId: 'Peppol ID',
+    peppolIdHint: 'e.g. 0088:1234567890 (GLN). Leave blank if not on Peppol.',
+    sendPeppol: 'Send via Peppol',
+    peppolSending: 'Sending...',
+    peppolSent: 'Sent via Peppol',
+    peppolNoClient: 'Client has no Peppol ID.',
+    peppolSuccess: 'Invoice sent via Peppol network.',
+    peppolError: 'Peppol sending failed.',
+
     // Generic form
     select: 'Select...',
     tripLabel: 'Trip',
@@ -631,6 +647,22 @@ export const translations = {
     creditNoteFor: 'Creditnota voor',
     creditNoteCreated: 'Creditnota aangemaakt.',
 
+    // Invoice editing
+    editInvoice: 'Factuur bewerken',
+    addItem: 'Regel toevoegen',
+    unitPrice: 'Prijs',
+    saveInvoice: 'Wijzigingen opslaan',
+
+    // Peppol
+    peppolId: 'Peppol ID',
+    peppolIdHint: 'Bijv. 0088:1234567890 (GLN). Leeg laten indien niet op Peppol.',
+    sendPeppol: 'Via Peppol versturen',
+    peppolSending: 'Versturen...',
+    peppolSent: 'Via Peppol verstuurd',
+    peppolNoClient: 'Klant heeft geen Peppol ID.',
+    peppolSuccess: 'Factuur verstuurd via Peppol-netwerk.',
+    peppolError: 'Peppol-verzending mislukt.',
+
     // Generic form
     select: 'Selecteer...',
     tripLabel: 'Rit',
@@ -945,6 +977,22 @@ export const translations = {
     createCreditNote: 'Créer une note de crédit',
     creditNoteFor: 'Note de crédit pour',
     creditNoteCreated: 'Note de crédit créée.',
+
+    // Invoice editing
+    editInvoice: 'Modifier la facture',
+    addItem: 'Ajouter une ligne',
+    unitPrice: 'Prix unitaire',
+    saveInvoice: 'Enregistrer les modifications',
+
+    // Peppol
+    peppolId: 'Identifiant Peppol',
+    peppolIdHint: 'Ex. 0088:1234567890 (GLN). Laisser vide si absent du réseau Peppol.',
+    sendPeppol: 'Envoyer via Peppol',
+    peppolSending: 'Envoi...',
+    peppolSent: 'Envoyée via Peppol',
+    peppolNoClient: 'Le client n\'a pas d\'identifiant Peppol.',
+    peppolSuccess: 'Facture envoyée via le réseau Peppol.',
+    peppolError: 'L\'envoi Peppol a échoué.',
 
     // Generic form
     select: 'Sélectionner...',
