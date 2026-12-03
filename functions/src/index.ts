@@ -12,6 +12,46 @@ const resendApiKey = defineSecret('RESEND_API_KEY')
 const storecoveApiKey = defineSecret('STORECOVE_API_KEY')
 const storecoveLegalEntityId = defineSecret('STORECOVE_LEGAL_ENTITY_ID')
 
+// ─── Contact form — send notification emails ──────────────────────────────────
+
+export const sendContactForm = onCall(
+  {
+    secrets: [resendApiKey],
+    region: 'europe-west1',
+  },
+  async (request) => {
+    const { name, email, message } = request.data as { name: string; email: string; message: string }
+    if (!name || !email || !message) throw new HttpsError('invalid-argument', 'Missing fields')
+
+    const resend = new Resend(resendApiKey.value())
+
+    await resend.emails.send({
+      from: 'ConvoyAtlas <noreply@convoyatlas.com>',
+      to: ['daenen.stan@gmail.com', 'stan@convoyatlas.com'],
+      replyTo: email,
+      subject: `New demo request — ${name}`,
+      html: `
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;padding:32px;background:#f8fafc;border-radius:12px;">
+  <div style="background:#1e293b;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
+    <span style="color:white;font-size:18px;font-weight:800;">&#x1F69B; ConvoyAtlas — New Demo Request</span>
+  </div>
+  <table style="width:100%;font-size:14px;color:#374151;">
+    <tr><td style="padding:6px 0;font-weight:600;width:100px;">Name</td><td style="padding:6px 0;">${name}</td></tr>
+    <tr><td style="padding:6px 0;font-weight:600;">Email</td><td style="padding:6px 0;"><a href="mailto:${email}" style="color:#2563eb;">${email}</a></td></tr>
+    <tr><td style="padding:6px 0;font-weight:600;vertical-align:top;">Message</td><td style="padding:6px 0;white-space:pre-wrap;">${message}</td></tr>
+  </table>
+  <div style="margin-top:24px;">
+    <a href="mailto:${email}" style="display:inline-block;background:#2563eb;color:white;text-decoration:none;font-size:14px;font-weight:700;padding:12px 24px;border-radius:8px;">Reply to ${name}</a>
+  </div>
+</div>
+      `.trim(),
+    })
+
+    console.log(`Contact form notification sent for ${name} (${email})`)
+    return { success: true }
+  }
+)
+
 export const sendDriverInvite = onDocumentCreated(
   {
     document: 'invitations/{email}',

@@ -4,6 +4,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import { MapPin, FileText, Calendar, Truck, Radio, CheckCircle, ArrowRight, Star, Check, Mail, User, MessageSquare, Send } from 'lucide-react'
+import { getFunctions, httpsCallable } from 'firebase/functions'
+import { app } from '@/lib/firebase'
 
 const features = [
   {
@@ -66,13 +68,22 @@ function ContactForm() {
   const [email, setEmail] = useState('')
   const [message, setMessage] = useState('')
   const [sent, setSent] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const subject = encodeURIComponent('ConvoyAtlas — Afspraak aanvraag')
-    const body = encodeURIComponent(`Naam: ${name}\nEmail: ${email}\n\n${message}`)
-    window.location.href = `mailto:contact@convoyatlas.com?subject=${subject}&body=${body}`
-    setSent(true)
+    setSending(true)
+    setError('')
+    try {
+      const fns = getFunctions(app, 'europe-west1')
+      await httpsCallable(fns, 'sendContactForm')({ name, email, message })
+      setSent(true)
+    } catch {
+      setError('Something went wrong. Please email us directly at contact@convoyatlas.com')
+    } finally {
+      setSending(false)
+    }
   }
 
   if (sent) {
@@ -81,8 +92,8 @@ function ContactForm() {
         <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center">
           <Check className="w-7 h-7 text-green-600" />
         </div>
-        <p className="text-slate-700 font-semibold text-lg">Your email app should open now.</p>
-        <p className="text-slate-500 text-sm">If not, email us directly at <a href="mailto:contact@convoyatlas.com" className="text-blue-600 underline">contact@convoyatlas.com</a></p>
+        <p className="text-slate-700 font-semibold text-lg">Message sent! We'll be in touch soon.</p>
+        <p className="text-slate-500 text-sm">Or email us directly at <a href="mailto:contact@convoyatlas.com" className="text-blue-600 underline">contact@convoyatlas.com</a></p>
       </div>
     )
   }
@@ -122,11 +133,13 @@ function ContactForm() {
           className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
         />
       </div>
+      {error && <p className="text-sm text-red-600">{error}</p>}
       <button
         type="submit"
-        className="w-full inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 rounded-xl transition-colors"
+        disabled={sending}
+        className="w-full inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-xl transition-colors"
       >
-        Send message <Send className="w-4 h-4" />
+        {sending ? 'Sending...' : <> Send message <Send className="w-4 h-4" /> </>}
       </button>
     </form>
   )
