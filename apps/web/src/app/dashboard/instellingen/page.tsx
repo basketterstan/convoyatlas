@@ -132,7 +132,7 @@ export default function InstellingenPage() {
     setSubLoading(true)
     try {
       const fns = getFunctions(app, 'europe-west1')
-      const fn = httpsCallable(fns, 'createCustomerPortalSession')
+      const fn = httpsCallable(fns, 'stripeCustomerPortal')
       const res: any = await fn({ companyId: profile.companyId })
       window.location.href = res.data.url
     } catch {

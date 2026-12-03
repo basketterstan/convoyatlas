@@ -384,7 +384,7 @@ export const createCheckoutSession = onCall(
 
 // ─── Stripe: Create Customer Portal Session ───────────────────────────────────
 
-export const createCustomerPortalSession = onCall(
+export const stripeCustomerPortal = onCall(
   { secrets: [stripeSecretKey], region: 'europe-west1' },
   async (request) => {
     if (!request.auth) throw new HttpsError('unauthenticated', 'Login required')
