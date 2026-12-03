@@ -1,12 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLang } from '@/contexts/LanguageContext'
-import { getInvoice, getInvoiceItems, getClient, getCompany, updateInvoice, createCreditNote } from '@/lib/firestore'
+import { getInvoice, getInvoiceItems, getClient, getCompany, updateInvoice, createCreditNote, deleteInvoice } from '@/lib/firestore'
 import { formatDate, formatCurrency } from '@/lib/format'
-import { Download, Send, CheckCircle, Printer, FileText, FileMinus } from 'lucide-react'
+import { Download, Send, CheckCircle, Printer, FileText, FileMinus, Trash2 } from 'lucide-react'
 import dynamic from 'next/dynamic'
 
 const InvoicePdf = dynamic(() => import('@/components/InvoicePdf').then(m => m.InvoicePdf), { ssr: false })
@@ -33,6 +33,7 @@ export function FactuurDetailClient() {
   const { id } = useParams<{ id: string }>()
   const { profile } = useAuth()
   const { t, lang } = useLang()
+  const router = useRouter()
   const [factuur, setFactuur] = useState<any>(null)
   const [items, setItems] = useState<any[]>([])
   const [client, setClient] = useState<any>(null)
@@ -121,7 +122,19 @@ export function FactuurDetailClient() {
           <p className="text-slate-500 mt-1">{issueDate ? `${t('createdOn')} ${formatDate(issueDate)}` : ''}</p>
           {factuur.creditNoteFor && <p className="text-xs text-purple-600 mt-0.5">{t('creditNoteFor')}: {factuur.creditNoteFor}</p>}
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          {factuur.status === 'draft' && (
+            <button
+              onClick={async () => {
+                if (!confirm('Delete this invoice?')) return
+                await deleteInvoice(profile!.companyId, id)
+                router.push('/dashboard/facturen')
+              }}
+              className="inline-flex items-center gap-2 px-3 py-2 border border-red-200 text-red-600 rounded-lg text-sm hover:bg-red-50"
+            >
+              <Trash2 className="w-4 h-4" />{t('deleteVehicle')}
+            </button>
+          )}
           <button onClick={() => window.print()} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50"><Printer className="w-4 h-4" />{t('print')}</button>
           <button onClick={downloadPdf} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50"><FileText className="w-4 h-4" />{t('downloadPdf')}</button>
           <button onClick={downloadHtml} className="inline-flex items-center gap-2 px-3 py-2 border border-slate-300 text-slate-700 rounded-lg text-sm hover:bg-slate-50"><Download className="w-4 h-4" />HTML</button>

@@ -65,7 +65,7 @@ export default function FacturenPage() {
                 const issueDate = f.issueDate?.toDate ? f.issueDate.toDate() : f.issueDate ? new Date(f.issueDate) : null
                 const dueDate = f.dueDate?.toDate ? f.dueDate.toDate() : f.dueDate ? new Date(f.dueDate) : null
                 return (
-                  <tr key={f.id} className="hover:bg-slate-50">
+                  <tr key={f.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => window.location.href = `/dashboard/facturen/${f.id}`}>
                     <td className="px-6 py-3.5 font-medium text-slate-900">{f.invoiceNumber}</td>
                     <td className="px-6 py-3.5 text-slate-700">{f.clientName}</td>
                     <td className="px-6 py-3.5 text-slate-500">{issueDate ? formatDate(issueDate) : '—'}</td>
@@ -74,7 +74,7 @@ export default function FacturenPage() {
                     <td className="px-6 py-3.5 text-right text-slate-500">{formatCurrency(f.vatAmount)}</td>
                     <td className="px-6 py-3.5 text-right font-semibold">{formatCurrency(f.total)}</td>
                     <td className="px-6 py-3.5 text-center"><span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${cls}`}>{statusLabel(f.status)}</span></td>
-                    <td className="px-6 py-3.5 text-right"><Link href={`/dashboard/facturen/${f.id}`} className="text-blue-600 hover:underline">{t('open')}</Link></td>
+                    <td className="px-6 py-3.5 text-right text-blue-600 font-medium">{t('open')}</td>
                   </tr>
                 )
               })}

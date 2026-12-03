@@ -108,7 +108,7 @@ function AdminDashboard() {
           <div className="divide-y divide-slate-100">
             {invoices.length === 0 && <div className="px-6 py-8 text-center text-slate-400 text-sm">{t('noInvoices')}</div>}
             {invoices.map(inv => (
-              <div key={inv.id} className="flex items-center justify-between px-6 py-3.5">
+              <Link key={inv.id} href={`/dashboard/facturen/${inv.id}`} className="flex items-center justify-between px-6 py-3.5 hover:bg-slate-50 transition-colors">
                 <div>
                   <div className="text-sm font-medium text-slate-800">{inv.invoiceNumber}</div>
                   <div className="text-xs text-slate-400">{inv.clientName} · {inv.issueDate ? formatDate(inv.issueDate.toDate ? inv.issueDate.toDate() : inv.issueDate) : '—'}</div>
@@ -117,7 +117,7 @@ function AdminDashboard() {
                   <div className="text-sm font-semibold text-slate-900">{formatCurrency(inv.total)}</div>
                   <StatusBadge status={inv.status} />
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
